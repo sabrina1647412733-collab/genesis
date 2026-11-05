@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 # GENESIS Windows Server 部署脚本（单端口：FastAPI 同时提供 /api 与打包好的前端）。
 # 用法：管理员 PowerShell 里执行
 #   powershell -ExecutionPolicy Bypass -File scripts\deploy-windows.ps1

@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 # GENESIS Windows Server 更新脚本：备份 → 停服务 → 装依赖 → 迁移/导入 → 重启 → 健康检查。
 # 用法：把新版文件覆盖到项目目录（保留 .env、.venv、data）后执行：
 #   powershell -ExecutionPolicy Bypass -File scripts\update-windows.ps1
