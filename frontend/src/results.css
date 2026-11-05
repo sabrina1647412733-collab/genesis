@@ -57,3 +57,18 @@
 .status-pill.failed{border-color:#bb916877;color:#d3b090}
 .status-pill.running,.status-pill.pending{border-color:#b8a68a55;color:#c9b795}
 .archive-selects input{max-width:190px}
+
+@media(max-width:1000px){
+ .workbench-grid{grid-template-columns:minmax(0,1fr);gap:0}
+ .method-sidebar{position:static;margin-top:30px;padding-top:24px;border-top:1px solid var(--rule)}
+ .method-sidebar .lab-step-head{margin-bottom:16px}
+ .lab-steps{gap:18px}
+ .result-head{flex-direction:column;align-items:flex-start;gap:12px}
+ .result-tabs button{padding:11px 14px}
+}
+@media(max-width:560px){
+ .lab-steps{gap:14px;font-size:10px}
+ .lab-step-head em{display:none}
+ .param-grid{grid-template-columns:minmax(0,1fr)}
+ .result-actions{gap:10px}
+}
