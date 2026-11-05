@@ -1,8 +1,9 @@
 FROM python:3.13-slim
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 RUN apt-get update && apt-get install -y --no-install-recommends mafft && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.lock.txt .
-RUN pip install --no-cache-dir -r requirements.lock.txt
+RUN pip install --no-cache-dir -i $PIP_INDEX_URL -r requirements.lock.txt
 COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini .

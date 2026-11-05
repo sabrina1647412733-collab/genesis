@@ -7,7 +7,10 @@ x-api-environment: &api-environment
   GENESIS_DATA: /data
   GENESIS_STORAGE: /storage
 x-api-base: &api-base
-  build: ./backend
+  build:
+    context: ./backend
+    args:
+      PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
   environment: *api-environment
   volumes:
     - ./data:/data:ro
@@ -63,7 +66,10 @@ services:
     cpus: 1.0
     pids_limit: 128
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
     ports:
       - '127.0.0.1:8080:80'
     depends_on:
