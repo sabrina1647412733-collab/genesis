@@ -34,8 +34,7 @@ export default function ResearchArchive(){
  async function run(job:Job){try{setBusy(true);setError('');setResult(await api(`/api/jobs/${job.id}/run`,{method:'POST'}));setOpenedFrom(job.id);setRevision(n=>n+1)}catch(e){setError((e as Error).message);setRevision(n=>n+1)}finally{setBusy(false)}}
  return <section className="workbench-page">
   <div className="page-heading">
-   <div><label>RESEARCH ARCHIVE / EXPERIMENT HISTORY</label><h1>研究成果</h1><p>重新打开以前的实验，查看方法、树与已保存的成果文件；所有任务都保存在数据库中，重启后仍可查询。</p></div>
-   <span className="evidence-badge">数据库持久化</span>
+   <div><h1>研究成果</h1><p>重新打开以前的实验，查看方法、树与已保存的成果文件；所有任务都保存在数据库中，重启后仍可查询。</p><p className="page-meta">数据库持久化 · 任务可重新打开</p></div>
   </div>
 
   <div className="archive-toolbar">

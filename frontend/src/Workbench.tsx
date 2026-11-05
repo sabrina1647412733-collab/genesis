@@ -18,8 +18,7 @@ export default function Workbench({mode,state,setState}:{mode:'genome'|'evolutio
 
  return <section className="workbench-page">
   <div className="page-heading">
-   <div><label>{evolution?'同源序列与系统发育':'序列统计与质量检查'}</label><h1>{evolution?'演化研究工作台':'基因序列实验室'}</h1><p>{evolution?'从同源序列、真实比对到无根基因树。':'导入、检查和分析 DNA，保留每一次实验的来源与参数。'}</p></div>
-   <span className="evidence-badge">{evolution?'模型推断':'真实序列计算'}</span>
+   <div><h1>{evolution?'演化研究工作台':'基因序列实验室'}</h1><p>{evolution?'从同源序列、真实比对到无根基因树。':'导入、检查和分析 DNA，保留每一次实验的来源与参数。'}</p><p className="page-meta">{evolution?'模型推断 · 单基因树不等于物种树':'真实序列计算 · NCBI RefSeq 已核验数据'}</p></div>
   </div>
 
   <ol className="lab-steps" aria-label="实验流程">
@@ -55,7 +54,7 @@ export default function Workbench({mode,state,setState}:{mode:'genome'|'evolutio
    <aside className="method-sidebar">
     <div className="lab-step-head"><span>03</span><h2>{evolution?'同源与演化推断':'统计与质量检查'}</h2></div>
     <label className="check"><input type="checkbox" disabled={!!busy} checked={state.confirmed} onChange={e=>patch({confirmed:e.target.checked})}/>{evolution?'演化分析确认：同一基因、同方向和可比区段。':'统计确认：序列来自同一基因区段。'}</label>
-    <button className="primary" disabled={!!busy||!state.fasta||(evolution&&!state.confirmed)} onClick={()=>run(evolution)}>{evolution?'运行比对与演化分析 →':'运行序列统计 →'}</button>
+    <button className="primary" disabled={!!busy||!state.fasta||(evolution&&!state.confirmed)} onClick={()=>run(evolution)}>{evolution?'运行比对与演化分析':'运行序列统计'}</button>
     <button disabled={!!busy||!state.fasta||(!evolution&&!state.confirmed)} onClick={()=>run(!evolution)}>{evolution?'仅运行序列统计':'运行比对与演化分析'}</button>
     <p className="micro-note">比对算法不能自动证明同源性；单基因树不等于完整物种树，无外群时不推断演化方向。</p>
     <dl className="method-table">

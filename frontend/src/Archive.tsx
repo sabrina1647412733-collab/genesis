@@ -76,11 +76,10 @@ export default function Archive(){
  return <section className="archive-page">
   <header className="archive-head">
    <div>
-    <span className="archive-eyebrow">化石与形态证据</span>
     <h1>恐龙档案馆</h1>
     <p>按分类、地质时期与化石产地检索 100 条恐龙档案；属级介绍与种级档案分开标注，没有经过核验的配图会明确写出。</p>
    </div>
-   <p className="archive-total"><strong>{filtered.length}</strong><span>条匹配 / 共 {rows.length} 条</span></p>
+   <p className="archive-total"><strong>{filtered.length}</strong><span>条匹配 / 共 {rows.length} 条 · 属级 {rankCounts.genus} · 种级 {rankCounts.species}</span></p>
   </header>
 
   {busy&&<p role="status" className="archive-status">正在读取物种档案…</p>}

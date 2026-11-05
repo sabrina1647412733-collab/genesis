@@ -34,9 +34,9 @@ export default function ReconstructionLab(){
 
  return <section className="workbench-page">
   <div className="page-heading">
-   <div><label>RECONSTRUCTION LAB / SIMULATION</label><h1>虚拟损伤与共识重建</h1>
-    <p>随机片段化、端部损伤、随机替换与多数共识：用已知参考序列生成可复现的教学模拟，用来理解古 DNA 研究中的方法边界。</p></div>
-   <span className="evidence-badge">教学模拟 · 非真实古 DNA</span>
+   <div><h1>虚拟损伤与共识重建</h1>
+    <p>随机片段化、端部损伤、随机替换与多数共识：用已知参考序列生成可复现的教学模拟，用来理解古 DNA 研究中的方法边界。</p>
+    <p className="page-meta">教学模拟 · 不是古 DNA 重建</p></div>
   </div>
 
   <div className="alert amber-alert"><strong>不能被当作真实古 DNA 重建</strong><p>片段位置使用模拟真值进行投票，不执行未知位置读段映射，也不涉及任何恐龙 DNA。所有结果都标记为 SIMULATION。</p></div>
@@ -80,7 +80,7 @@ export default function ReconstructionLab(){
      <div><dt>损伤 / 错误</dt><dd>{(values.damage*100).toFixed(0)}% / {(values.errorRate*100).toFixed(0)}%</dd></div>
      <div><dt>随机种子</dt><dd>{values.seed}</dd></div>
     </dl>
-    <button className="primary" disabled={busy||!reference} onClick={run}>{busy?'运行模拟并保存…':'运行并保存模拟实验 →'}</button>
+    <button className="primary" disabled={busy||!reference} onClick={run}>{busy?'运行模拟并保存…':'运行并保存模拟实验'}</button>
     <p className="micro-note">结果为教学模拟；准确率指标只反映模拟设定下的共识效果，不代表真实测序或古 DNA 研究结论。</p>
    </aside>
   </div>
