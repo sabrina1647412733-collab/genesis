@@ -80,8 +80,8 @@ export default function DNA(){
   for(let n=0;n<positions.length;n+=75){haloPositions.push(positions[n],positions[n+1],positions[n+2]);haloColors.push(colors[n],colors[n+1],colors[n+2])}
   const haloGeometry=new T.BufferGeometry();haloGeometry.setAttribute('position',new T.Float32BufferAttribute(haloPositions,3));haloGeometry.setAttribute('color',new T.Float32BufferAttribute(haloColors,3));
   group.add(new T.Points(haloGeometry,new T.PointsMaterial({size:.12,map:texture,vertexColors:true,transparent:true,opacity:.22,sizeAttenuation:true,depthWrite:false,blending:T.AdditiveBlending})));
-  // Respect the OS-level reduced-motion preference: keep manual exploration, stop the idle spin.
-  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  // The idle spin is kept on purpose: a frozen pose can collide with the side copy and the
+  // three annotation labels, so rotation is part of the layout rather than pure decoration.
   let interacting=false;
   const start=()=>{interacting=true},end=()=>{interacting=false};controls.addEventListener('start',start);controls.addEventListener('end',end);
   const zoom=(factor:number)=>{camera.position.multiplyScalar(factor);const d=camera.position.length();if(d<9.5||d>29)camera.position.setLength(Math.max(9.5,Math.min(29,d)));controls.update()};
@@ -97,7 +97,7 @@ export default function DNA(){
    camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(38)/2)*el.clientHeight/layoutHeight));
    camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();
   };const observer=new ResizeObserver(resize);observer.observe(el);observer.observe(el.parentElement!);
-  let frame=0,last=0;function tick(time:number){frame=requestAnimationFrame(tick);if(document.hidden){last=time;return}if(time-last<32)return;const elapsed=last?Math.min((time-last)/1000,.1):0;if(!interacting&&!reducedMotion.matches)group.rotation.y+=AUTO_ROTATION_SPEED*elapsed;controls.update();renderer.render(scene,camera);last=time}resize();frame=requestAnimationFrame(tick);
+  let frame=0,last=0;function tick(time:number){frame=requestAnimationFrame(tick);if(document.hidden){last=time;return}if(time-last<32)return;const elapsed=last?Math.min((time-last)/1000,.1):0;if(!interacting)group.rotation.y+=AUTO_ROTATION_SPEED*elapsed;controls.update();renderer.render(scene,camera);last=time}resize();frame=requestAnimationFrame(tick);
   return()=>{cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.domElement.removeEventListener('keydown',keyboard);scene.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Line||o instanceof T.Points){o.geometry.dispose();(o.material as T.Material).dispose();if(o instanceof T.InstancedMesh)o.dispose()}});texture.dispose();renderer.dispose();renderer.domElement.remove()};
  },[]);
  return <div className="dna"><div className="molecule-canvas" ref={host}/>{fail&&<p className="dna-fallback">WebGL 不可用，序列分析仍可使用。</p>}</div>;

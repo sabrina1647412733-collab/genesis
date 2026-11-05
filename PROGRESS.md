@@ -37,4 +37,4 @@ DNA 再放大：默认相机距离 14.5 → 12.4，中心投影约增加 17%，�
 
 按用户最新要求继续放大并恢复克制的小字：默认相机距离 12.4 → 11.2，显示比例约再增加 11%；同步降低最小相机距离以避免 OrbitControls 将默认放大值限制回去。新增三处细引线小字：碱基互补配对、反向平行双链、非原子坐标结构示意；无框、无按钮，默认旋转不变。桌面与手机无横向溢出，浏览器 error 日志为空，构建通过。截图 docs/screenshots/home-dna-marked-large.jpg。
 
-2026-11-05 工程体检（外部审查）：建立首个 git 基线提交，便于后续换手对比。修三处健壮性/性能问题：①前端加进程级 ErrorBoundary，组件异常不再整页白屏，给出刷新入口；②DNA 场景遵守 prefers-reduced-motion，系统要求减少动效时停自动旋转，拖拽/键盘交互保留；③/api/species 原先每条记录单独查一次来源（N+1），改为一次 IN 查询并联表返回。另补 index.html 的 description、theme-color、favicon 与 noscript，并让六个页面切换时更新 document.title。后端 25 项、前端 3 项测试与构建均通过。
+2026-11-05 工程体检（外部审查）：建立首个 git 基线提交，便于后续换手对比。修三处健壮性/性能问题：①前端加进程级 ErrorBoundary，组件异常不再整页白屏，给出刷新入口；②DNA 保持默认自转（用户确认：静止姿态会与两侧文字及三处标注相撞），改为让 Vite 忽略编辑器/代理写入的 .tmpdir 暂存目录，避免 Windows 下 EBUSY 把 dev server 带崩；③/api/species 原先每条记录单独查一次来源（N+1），改为一次 IN 查询并联表返回。另补 index.html 的 description、theme-color、favicon 与 noscript，并让六个页面切换时更新 document.title。后端 25 项、前端 3 项测试与构建均通过。
