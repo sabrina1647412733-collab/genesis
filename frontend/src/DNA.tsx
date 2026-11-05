@@ -2,9 +2,16 @@ import {useEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 
-const BASE_PAIRS=20;
-const DEFAULT_CAMERA_DISTANCE=11.2;
+const BASE_PAIRS=22;
+const DEFAULT_CAMERA_DISTANCE=10.0;
 const AUTO_ROTATION_SPEED=Math.PI*2/80;
+const PAIR_SPACING=.36;
+// Calibrated against rendered screenshots: the molecule's projected height runs slightly
+// ahead of the geometric span because the strands sit off the focal plane.
+const DNA_FIT_WORLD_HEIGHT=(BASE_PAIRS-1)*PAIR_SPACING*1.1;
+const DNA_WORLD_ASPECT=.23;
+// Horizontal safety margin kept clear for the annotation labels on both sides.
+const DNA_LABEL_RESERVE=190;
 export default function DNA(){
  const host=useRef<HTMLDivElement>(null);
  const[fail,setFail]=useState(false);
@@ -14,13 +21,15 @@ export default function DNA(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','DNA 双螺旋结构示意，自动缓慢旋转；可拖拽旋转、滚轮缩放，方向键旋转，加减键缩放，Home 复位');el.appendChild(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.1,100);camera.position.set(0,0,DEFAULT_CAMERA_DISTANCE);
-  const controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.minDistance=9.5;controls.maxDistance=29;controls.enableDamping=true;controls.dampingFactor=.07;controls.rotateSpeed=.55;
-  const group=new T.Group();group.rotation.z=-.2;group.rotation.y=.62;scene.add(group);
+  const controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.minDistance=9.0;controls.maxDistance=29;controls.enableDamping=true;controls.dampingFactor=.07;controls.rotateSpeed=.55;
+  // The axis is kept vertical and centred: the idle spin is about the molecule's own Y axis,
+  // so the silhouette never swings sideways into the copy on either side of the column.
+  const group=new T.Group();group.rotation.y=.62;scene.add(group);
   scene.add(new T.AmbientLight('#b9ccd8',.55));const key=new T.DirectionalLight('#edf6f5',4);key.position.set(-3,5,7);scene.add(key);const rim=new T.DirectionalLight('#91b8d8',3.2);rim.position.set(4,1,-4);scene.add(rim);const warm=new T.PointLight('#c9a074',4,13,2);warm.position.set(-3,-1,3);scene.add(warm);
   let seed=94017;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const count=BASE_PAIRS,positions:number[]=[],colors:number[]=[],white=new T.Color('#d4e0e4'),teal=new T.Color('#91c4ad'),amber=new T.Color('#d8ac77');
-  const point=(i:number,j:number)=>{const y=(i-(count-1)/2)*.36,a=i*(Math.PI*2/10.5)+j*Math.PI;const radius=0.8+.04*Math.cos(y*.6);return new T.Vector3(Math.cos(a)*radius+Math.sin(y*.6)*.4,y,Math.sin(a)*radius)};
-  const colorAt=(i:number)=>i>=5.5&&i<=7.1?amber:i>=12&&i<=13?teal:i>=18.5&&i<=19.7?amber:white;
+  const point=(i:number,j:number)=>{const y=(i-(count-1)/2)*.36,a=i*(Math.PI*2/10.5)+j*Math.PI;const radius=0.8+.04*Math.cos(y*.6);return new T.Vector3(Math.cos(a)*radius,y,Math.sin(a)*radius)};
+  const colorAt=(i:number)=>{const t=i/(count-1);return t>=.29&&t<=.37?amber:t>=.63&&t<=.69?teal:t>=.975?amber:white};
   const add=(p:T.Vector3,c:T.Color,brightness=1)=>{positions.push(p.x,p.y,p.z);colors.push(c.r*brightness,c.g*brightness,c.b*brightness)};
   for(let strand=0;strand<2;strand++){
    const curve=new T.CatmullRomCurve3(Array.from({length:count},(_,i)=>point(i,strand)));
@@ -84,17 +93,22 @@ export default function DNA(){
   // three annotation labels, so rotation is part of the layout rather than pure decoration.
   let interacting=false;
   const start=()=>{interacting=true},end=()=>{interacting=false};controls.addEventListener('start',start);controls.addEventListener('end',end);
-  const zoom=(factor:number)=>{camera.position.multiplyScalar(factor);const d=camera.position.length();if(d<9.5||d>29)camera.position.setLength(Math.max(9.5,Math.min(29,d)));controls.update()};
-  const reset=()=>{camera.position.set(0,0,DEFAULT_CAMERA_DISTANCE);group.rotation.set(0,.62,-.2);controls.target.set(0,0,0);controls.update()};
+  const zoom=(factor:number)=>{camera.position.multiplyScalar(factor);const d=camera.position.length();if(d<9.0||d>29)camera.position.setLength(Math.max(9.0,Math.min(29,d)));controls.update()};
+  const reset=()=>{camera.position.set(0,0,DEFAULT_CAMERA_DISTANCE);group.rotation.set(0,.62,0);controls.target.set(0,0,0);controls.update()};
   const keyboard=(event:KeyboardEvent)=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(event.key)){event.preventDefault();if(event.key==='Home')reset();if(event.key==='ArrowLeft')group.rotation.y-=.1;if(event.key==='ArrowRight')group.rotation.y+=.1;if(event.key==='ArrowUp')group.rotation.x-=.1;if(event.key==='ArrowDown')group.rotation.x+=.1;if(event.key==='+'||event.key==='=')zoom(.9);if(event.key==='-')zoom(1.1)}};
   renderer.domElement.addEventListener('keydown',keyboard);
   const resize=()=>{
    if(!el.clientWidth||!el.clientHeight)return;
-   // Extend the render surface beyond the layout cell without magnifying the
-   // molecule again: the original cell still defines its on-screen scale.
+   // Fit the molecule to an explicit on-screen height instead of the old
+   // "keep the layout-cell scale" rule. It may cross the stage rows above and below,
+   // but it must never reach the copy or the three labels beside its column.
    const layoutHeight=el.parentElement?.clientHeight||el.clientHeight;
    renderer.setSize(el.clientWidth,el.clientHeight);
-   camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(38)/2)*el.clientHeight/layoutHeight));
+   const factor=innerWidth>=1250?1.2:innerWidth>=851?1.02:1.0;
+   const byWidth=(el.clientWidth-DNA_LABEL_RESERVE)/DNA_WORLD_ASPECT;
+   const targetPx=Math.min(layoutHeight*factor,byWidth);
+   const fovRad=2*Math.atan(DNA_FIT_WORLD_HEIGHT*el.clientHeight/(2*DEFAULT_CAMERA_DISTANCE*targetPx));
+   camera.fov=Math.min(85,T.MathUtils.radToDeg(fovRad));
    camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();
   };const observer=new ResizeObserver(resize);observer.observe(el);observer.observe(el.parentElement!);
   let frame=0,last=0;function tick(time:number){frame=requestAnimationFrame(tick);if(document.hidden){last=time;return}if(time-last<32)return;const elapsed=last?Math.min((time-last)/1000,.1):0;if(!interacting)group.rotation.y+=AUTO_ROTATION_SPEED*elapsed;controls.update();renderer.render(scene,camera);last=time}resize();frame=requestAnimationFrame(tick);
