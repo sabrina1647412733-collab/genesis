@@ -1,0 +1,73 @@
+{
+  "title": "现代鸟类线粒体 COX1",
+  "classification": "REAL DATA",
+  "records": [
+    {
+      "id": "NC_001323.1_Gallus_gallus_COX1",
+      "accession": "NC_001323.1",
+      "organism": "Gallus gallus",
+      "gene": "COX1",
+      "location": "[6644:8192](+)",
+      "length": 1548,
+      "source": "https://www.ncbi.nlm.nih.gov/nuccore/NC_001323.1",
+      "retrieved_at": "2026-11-04T09:16:15.792135+00:00",
+      "record_sha256": "44ef0a55e5b7638cf8dc42bf5044c586bf0ae59b8d3098a0f68f0fbfb85bcd0c",
+      "sequence_sha256": "ce173f75940c62520e8d00f927c2006bdfa3ce3eeb1eb49e714d5ca673f5fc94",
+      "validation": "NCBI annotation and Aves taxonomy checked; not independent taxonomic verification"
+    },
+    {
+      "id": "NC_009684.1_Anas_platyrhynchos_COX1",
+      "accession": "NC_009684.1",
+      "organism": "Anas platyrhynchos",
+      "gene": "COX1",
+      "location": "[6449:8000](+)",
+      "length": 1551,
+      "source": "https://www.ncbi.nlm.nih.gov/nuccore/NC_009684.1",
+      "retrieved_at": "2026-11-04T09:16:16.328197+00:00",
+      "record_sha256": "e491e35ca834d69192f43116acf65c385eab5736473e13f2332d952467503925",
+      "sequence_sha256": "5281a52224d025ad7bf5677ccb669d197947beee25e50d9a648eba3a0ba1817f",
+      "validation": "NCBI annotation and Aves taxonomy checked; not independent taxonomic verification"
+    },
+    {
+      "id": "NC_002069.2_Corvus_frugilegus_COX1",
+      "accession": "NC_002069.2",
+      "organism": "Corvus frugilegus",
+      "gene": "COX1",
+      "location": "[5410:6961](+)",
+      "length": 1551,
+      "source": "https://www.ncbi.nlm.nih.gov/nuccore/NC_002069.2",
+      "retrieved_at": "2026-11-04T09:16:16.866858+00:00",
+      "record_sha256": "4165093a7b97164fc13bff9aed7828d5202294ef95a44dfa5003bac5f86639bc",
+      "sequence_sha256": "63980ba236d4eabd83725f6ac544103590a6fe3cb07f674aabba6c4762f9b1f3",
+      "validation": "NCBI annotation and Aves taxonomy checked; not independent taxonomic verification"
+    },
+    {
+      "id": "NC_007897.1_Taeniopygia_guttata_COX1",
+      "accession": "NC_007897.1",
+      "organism": "Taeniopygia guttata",
+      "gene": "COX1",
+      "location": "[5401:6952](+)",
+      "length": 1551,
+      "source": "https://www.ncbi.nlm.nih.gov/nuccore/NC_007897.1",
+      "retrieved_at": "2026-11-04T09:16:17.403559+00:00",
+      "record_sha256": "49cb4dde5506d629c6fe12400380a21c7eb14abadcc064737a4e416e0176dfe2",
+      "sequence_sha256": "805245e38418ce940e379a6b7437a1a6e2d251fd1578e333c1a9bafc44565b58",
+      "validation": "NCBI annotation and Aves taxonomy checked; not independent taxonomic verification"
+    },
+    {
+      "id": "NC_002785.1_Struthio_camelus_COX1",
+      "accession": "NC_002785.1",
+      "organism": "Struthio camelus",
+      "gene": "COX1",
+      "location": "[5358:6909](+)",
+      "length": 1551,
+      "source": "https://www.ncbi.nlm.nih.gov/nuccore/NC_002785.1",
+      "retrieved_at": "2026-11-04T09:16:17.943212+00:00",
+      "record_sha256": "33659a8ab59eb3f7d5a2763ebaaa6573c4c2f77632522dfec0cad08cb8660887",
+      "sequence_sha256": "e4d5f329c82a9af3f0ab9e172bc13b2446f33fa281b68777684eb964764bad06",
+      "validation": "NCBI annotation and Aves taxonomy checked; not independent taxonomic verification"
+    }
+  ],
+  "fasta_sha256": "aea85a05f95212fc20f9ad4a44b8fd899803de1d3ba4dd172ac7fc2acd9cd5a4",
+  "limitations": "RefSeq annotation based extraction; gene tree is not a species tree; no bootstrap"
+}

@@ -1,0 +1,76 @@
+x-api-environment: &api-environment
+  POSTGRES_HOST: db
+  POSTGRES_PORT: '5432'
+  POSTGRES_USER: ${POSTGRES_USER:-genesis}
+  POSTGRES_DB: ${POSTGRES_DB:-genesis}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  GENESIS_DATA: /data
+  GENESIS_STORAGE: /storage
+x-api-base: &api-base
+  build: ./backend
+  environment: *api-environment
+  volumes:
+    - ./data:/data:ro
+    - research_storage:/storage
+  read_only: true
+  tmpfs:
+    - /tmp:size=128m,uid=10001,gid=10001,mode=1777
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    options: {max-size: 10m, max-file: '3'}
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-genesis}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
+      GENESIS_DB_USER: ${POSTGRES_USER:-genesis}
+      GENESIS_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/docker/01-create-app.sh:/docker-entrypoint-initdb.d/01-create-app.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging:
+      options: {max-size: 10m, max-file: '3'}
+  storage-init:
+    build: ./backend
+    user: '0:0'
+    command: ['python', '-c', "import os; os.chown('/storage',10001,10001); os.chmod('/storage',0o700)"]
+    volumes:
+      - research_storage:/storage
+    network_mode: none
+    restart: 'no'
+  migrate:
+    <<: *api-base
+    command: ['sh', '-c', 'alembic upgrade head && python -m app.seed']
+    depends_on:
+      db: {condition: service_healthy}
+      storage-init: {condition: service_completed_successfully}
+    restart: 'no'
+  api:
+    <<: *api-base
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+  frontend:
+    build: ./frontend
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+    logging:
+      options: {max-size: 10m, max-file: '3'}
+volumes:
+  postgres_data:
+  research_storage:
