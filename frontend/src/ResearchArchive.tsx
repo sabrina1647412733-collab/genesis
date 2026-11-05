@@ -17,10 +17,55 @@ export function SavedFiles({jobId}:{jobId:string}){
  async function upload(f:File){try{const body=new FormData();body.append('file',f);await api(`/api/jobs/${jobId}/artifacts`,{method:'POST',body});setRevision(n=>n+1);setError('')}catch(e){setError((e as Error).message)}}
  return <div className="panel"><label>PERSISTED RESEARCH ARTIFACTS</label><div className="panel-title"><h2>实验成果文件</h2><button disabled={packing} onClick={pack}>{packing?'正在校验并打包…':'生成完整实验归档 ZIP'}</button></div><p className="input-help">含原始 FASTA、结果、图表及哈希清单；生成后保留在此任务档案。</p><div className="actions">{files.map(f=><a className="artifact-link" key={f.id} href={`/api/artifacts/${f.id}/download`}>{f.filename} ↓ <small>{f.byte_size.toLocaleString()} B</small></a>)}</div><label>附加图表或报告（PNG / CSV / JSON / Markdown，≤5 MB）<input aria-label="保存研究成果文件" type="file" accept=".png,.csv,.json,.md" onChange={e=>{const f=e.target.files?.[0];if(f){if(f.size>5000000)setError('文件不能超过 5 MB');else void upload(f)}e.target.value=''}}/></label>{error&&<p role="alert" className="amber">{error}</p>}</div>
 }
+const ALGORITHM_LABEL:Record<string,string>={statistics:'序列统计',evolution:'比对与演化',reconstruction:'模拟重建'};
+const STATUS_LABEL:Record<string,string>={pending:'等待运行',running:'运行中',completed:'已完成',failed:'失败',interrupted:'已中断'};
 export default function ResearchArchive(){
- const[jobs,setJobs]=useState<Job[]>([]),[project,setProject]=useState(''),[algorithm,setAlgorithm]=useState(''),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
- useEffect(()=>{const abort=new AbortController();setBusy(true);setError('');const params=new URLSearchParams();if(project)params.set('project_id',project);if(algorithm)params.set('algorithm',algorithm);api('/api/jobs?'+params,{signal:abort.signal}).then(d=>{if(!abort.signal.aborted)setJobs(d)}).catch(e=>{if(!abort.signal.aborted)setError(e.message)}).finally(()=>{if(!abort.signal.aborted)setBusy(false)});return()=>abort.abort()},[project,algorithm,revision]);useEffect(()=>setResult(null),[project,algorithm]);
- async function open(job:Job){try{setBusy(true);setError('');const d=await api('/api/jobs/'+job.id);if(!d.result)throw Error(d.error||'任务尚无结果');setResult(d.result)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- async function run(job:Job){try{setBusy(true);setError('');setResult(await api(`/api/jobs/${job.id}/run`,{method:'POST'}));setRevision(n=>n+1)}catch(e){setError((e as Error).message);setRevision(n=>n+1)}finally{setBusy(false)}}
- return <section><label>RESEARCH ARCHIVE / EXPERIMENT HISTORY</label><h1>研究成果档案</h1><p>重新打开以前的实验，查看方法、演化树和已保存的研究成果。</p><ProjectPicker value={project} onChange={setProject}/><div className="actions"><select aria-label="筛选任务类型" value={algorithm} onChange={e=>setAlgorithm(e.target.value)}><option value="">所有算法</option><option value="statistics">序列统计</option><option value="evolution">比对与演化</option><option value="reconstruction">模拟重建</option></select><button onClick={()=>setRevision(n=>n+1)}>刷新档案</button></div>{busy&&<p role="status">读取/运行数据库任务…</p>}{error&&<p role="alert" className="amber">{error}</p>}<div className="scroll"><table><thead><tr><th>任务</th><th>算法</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>{jobs.map(j=><tr key={j.id}><td><code>{j.id.slice(0,8)}</code></td><td>{j.algorithm}</td><td>{j.status}{j.error&&<p className="amber">{j.error}</p>}</td><td>{new Date(j.created_at).toLocaleString()}</td><td>{j.status==='completed'?<button disabled={busy} onClick={()=>open(j)}>打开结果 / 树</button>:j.status==='pending'?<button disabled={busy} onClick={()=>run(j)}>运行已保存任务</button>:<span>保留输入与错误记录</span>}</td></tr>)}</tbody></table></div>{!busy&&!error&&!jobs.length&&<p>暂无任务，请先在实验室运行分析。</p>}{result&&<Results result={result}/>}</section>
+ const[jobs,setJobs]=useState<Job[]>([]),[project,setProject]=useState(''),[algorithm,setAlgorithm]=useState(''),[status,setStatus]=useState(''),[q,setQ]=useState('');
+ const[result,setResult]=useState<Result|null>(null),[openedFrom,setOpenedFrom]=useState<string>(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+ useEffect(()=>{const abort=new AbortController();setBusy(true);setError('');const params=new URLSearchParams();if(project)params.set('project_id',project);if(algorithm)params.set('algorithm',algorithm);api('/api/jobs?'+params,{signal:abort.signal}).then(d=>{if(!abort.signal.aborted)setJobs(d)}).catch(e=>{if(!abort.signal.aborted)setError(e.message)}).finally(()=>{if(!abort.signal.aborted)setBusy(false)});return()=>abort.abort()},[project,algorithm,revision]);
+ useEffect(()=>{setResult(null);setOpenedFrom('')},[project,algorithm,status]);
+ const filtered=jobs.filter(job=>{
+  if(status&&job.status!==status)return false;
+  if(!q.trim())return true;
+  const needle=q.trim().toLowerCase();
+  return [job.id,job.algorithm,ALGORITHM_LABEL[job.algorithm]||'',new Date(job.created_at).toLocaleDateString('zh-CN')].join(' ').toLowerCase().includes(needle);
+ });
+ async function open(job:Job){try{setBusy(true);setError('');const d=await api('/api/jobs/'+job.id);if(!d.result)throw Error(d.error||'任务尚无结果');setResult(d.result);setOpenedFrom(job.id)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function run(job:Job){try{setBusy(true);setError('');setResult(await api(`/api/jobs/${job.id}/run`,{method:'POST'}));setOpenedFrom(job.id);setRevision(n=>n+1)}catch(e){setError((e as Error).message);setRevision(n=>n+1)}finally{setBusy(false)}}
+ return <section className="workbench-page">
+  <div className="page-heading">
+   <div><label>RESEARCH ARCHIVE / EXPERIMENT HISTORY</label><h1>研究成果</h1><p>重新打开以前的实验，查看方法、树与已保存的成果文件；所有任务都保存在数据库中，重启后仍可查询。</p></div>
+   <span className="evidence-badge">数据库持久化</span>
+  </div>
+
+  <div className="archive-toolbar">
+   <ProjectPicker value={project} onChange={setProject}/>
+   <div className="archive-selects">
+    <label>算法<select aria-label="筛选任务类型" value={algorithm} onChange={e=>setAlgorithm(e.target.value)}><option value="">全部</option><option value="statistics">序列统计</option><option value="evolution">比对与演化</option><option value="reconstruction">模拟重建</option></select></label>
+    <label>状态<select aria-label="筛选任务状态" value={status} onChange={e=>setStatus(e.target.value)}><option value="">全部</option><option value="completed">已完成</option><option value="pending">等待运行</option><option value="failed">失败</option></select></label>
+    <input aria-label="搜索任务" placeholder="搜索任务编号 / 日期" value={q} onChange={e=>setQ(e.target.value)}/>
+    <button onClick={()=>setRevision(n=>n+1)}>刷新档案</button>
+    <span className="archive-count">{filtered.length} / {jobs.length} 个任务</span>
+   </div>
+  </div>
+
+  {busy&&<p role="status" className="archive-status">读取/运行数据库任务…</p>}
+  {error&&<p role="alert" className="amber">{error}</p>}
+
+  <div className="scroll archive-table"><table><thead><tr><th>任务</th><th>算法</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+   {filtered.map(j=><tr key={j.id} className={j.id===openedFrom?'opened':''}>
+    <td><code>{j.id.slice(0,8)}</code></td>
+    <td>{ALGORITHM_LABEL[j.algorithm]||j.algorithm}</td>
+    <td><span className={`status-pill ${j.status}`}>{STATUS_LABEL[j.status]||j.status}</span>{j.error&&<p className="amber">{j.error}</p>}</td>
+    <td>{new Date(j.created_at).toLocaleString('zh-CN')}</td>
+    <td>{j.status==='completed'?<button disabled={busy} onClick={()=>open(j)}>打开结果 / 树</button>:j.status==='pending'?<button disabled={busy} onClick={()=>run(j)}>运行已保存任务</button>:<span className="muted">保留输入与错误记录</span>}</td>
+   </tr>)}
+  </tbody></table></div>
+  {!busy&&!error&&!filtered.length&&<p className="archive-empty">没有匹配的任务；清空筛选或先在实验室运行一次分析。</p>}
+
+  {result&&<div className="result-area">
+   <div className="lab-result-head"><h2>已打开的实验结果</h2><span>任务 {openedFrom.slice(0,8)} · 方法、参数与成果文件可追溯</span></div>
+   <Results result={result}/>
+  </div>}
+ </section>;
 }
