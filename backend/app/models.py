@@ -24,12 +24,22 @@ class Species(Identified, Base):
     common_name: Mapped[str] = mapped_column(String(120), default='')
     taxonomy: Mapped[str] = mapped_column(Text, default='')
     evolutionary_period: Mapped[str | None] = mapped_column(String(100), index=True)
-    region: Mapped[str | None] = mapped_column(String(200))
+    region: Mapped[str | None] = mapped_column(String(200), index=True)
     is_non_avian_dinosaur: Mapped[bool] = mapped_column(Boolean, default=False)
     dna_evidence: Mapped[str] = mapped_column(Text)
     research_notes: Mapped[str] = mapped_column(Text, default='')
     source_id: Mapped[UUID] = mapped_column(ForeignKey('data_sources.id', ondelete='RESTRICT'), index=True)
-    __table_args__ = (CheckConstraint("NOT is_non_avian_dinosaur OR dna_evidence = 'NO_VERIFIED_DNA'", name='ck_species_dinosaur_evidence'),)
+    # Catalogue fields: a dinosaur entry is either a genus introduction or a species dossier,
+    # and manual curators need to see at a glance which parts are still unverified.
+    taxon_rank: Mapped[str] = mapped_column(String(20), default='species', server_default='species')
+    clade: Mapped[str | None] = mapped_column(String(40), index=True)
+    description: Mapped[str] = mapped_column(Text, default='')
+    image_status: Mapped[str] = mapped_column(String(20), default='missing', server_default='missing')
+    uncertainty: Mapped[str] = mapped_column(Text, default='')
+    __table_args__ = (CheckConstraint("NOT is_non_avian_dinosaur OR dna_evidence = 'NO_VERIFIED_DNA'", name='ck_species_dinosaur_evidence'),
+        CheckConstraint("taxon_rank IN ('genus','species')", name='ck_species_rank'),
+        CheckConstraint("image_status IN ('missing','available')", name='ck_species_image_status'),
+        CheckConstraint("clade IS NULL OR clade IN ('兽脚类','蜥脚形类','鸟脚类','角龙类','剑龙类','甲龙类','肿头龙类')", name='ck_species_clade'))
 
 class Specimen(Identified, Base):
     __tablename__ = 'specimens'

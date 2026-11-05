@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, HttpUrl
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func
 from sqlalchemy.orm import Session
 from .db import get_db
 from . import models as m
@@ -102,16 +102,31 @@ def edit_source(ident:UUID,data:SourceInput,db:DB):
     return commit(db,source)
 
 @router.get('/species')
-def species(db:DB,q:str='',period:str|None=None,non_avian:bool|None=None,limit:int=Query(100,ge=1,le=200),offset:int=Query(0,ge=0)):
+def species(db:DB,q:str='',period:str|None=None,clade:str|None=None,region:str|None=None,rank:str|None=None,non_avian:bool|None=None,limit:int=Query(100,ge=1,le=200),offset:int=Query(0,ge=0)):
     query=select(m.Species)
-    if q:query=query.where(m.Species.scientific_name.ilike(f'%{q}%')|m.Species.common_name.ilike(f'%{q}%'))
+    if q:
+        needle=f'%{q}%'
+        query=query.where(m.Species.scientific_name.ilike(needle)|m.Species.common_name.ilike(needle)|m.Species.taxonomy.ilike(needle)|m.Species.region.ilike(needle))
     if period:query=query.where(m.Species.evolutionary_period.ilike(f'%{period}%'))
+    if clade:query=query.where(m.Species.clade==clade)
+    if region:query=query.where(m.Species.region.ilike(f'%{region}%'))
+    if rank:query=query.where(m.Species.taxon_rank==rank)
     if non_avian is not None:query=query.where(m.Species.is_non_avian_dinosaur==non_avian)
     items=list(db.scalars(query.order_by(m.Species.scientific_name).limit(limit).offset(offset)))
     # Load every referenced source in one query instead of one SELECT per species.
     source_ids={s.source_id for s in items}
     sources={s.id:row(s) for s in db.scalars(select(m.DataSource).where(m.DataSource.id.in_(source_ids)))} if source_ids else {}
     return [{**row(s),'source':sources.get(s.source_id)} for s in items]
+
+@router.get('/species/facets')
+def species_facets(db:DB,non_avian:bool|None=None):
+    conditions=[m.Species.is_non_avian_dinosaur==non_avian] if non_avian is not None else []
+    def grouped(column):
+        statement=select(column,func.count()).where(*conditions).where(column.is_not(None)).group_by(column)
+        return [{'name':name,'count':count} for name,count in db.execute(statement)]
+    total=db.scalar(select(func.count()).select_from(m.Species).where(*conditions)) or 0
+    return {'total':total,'clades':grouped(m.Species.clade),'periods':grouped(m.Species.evolutionary_period),
+            'regions':grouped(m.Species.region),'ranks':grouped(m.Species.taxon_rank)}
 
 @router.get('/species/{ident}')
 def species_detail(ident:UUID,db:DB):

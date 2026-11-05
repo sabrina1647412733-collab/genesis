@@ -18,6 +18,47 @@ FOSSILS=[
  ('spinosaurus','Spinosaurus aegyptiacus','埃及棘龙','白垩纪晚期','北非','兽脚类 · 棘龙科','颌骨、神经棘及尾部化石用于形态研究；运动方式仍有争论。'),
 ]
 
+CATALOG=ROOT/'data/catalog/dinosaurs.json'
+SPECIES_MEDIA=ROOT/'frontend/src/data/species-media.json'
+
+def seed_catalogue(session, path=None):
+    """Idempotent upsert of the curated dinosaur catalogue.
+
+    Keyed on the scientific name, so re-running never duplicates a record; catalogue-owned
+    fields are refreshed while hand-written evidence notes on existing rows are preserved.
+    """
+    source_path=Path(path or os.environ.get('GENESIS_CATALOG', CATALOG))
+    if not source_path.exists():return 0
+    payload=json.loads(source_path.read_text(encoding='utf-8'))
+    entries=payload.get('entries') or []
+    media=set()
+    if SPECIES_MEDIA.exists():
+        media={item.get('species') for item in json.loads(SPECIES_MEDIA.read_text(encoding='utf-8'))}
+    for entry in entries:
+        name=entry['scientific_name'].strip()
+        source_name=f"{entry['source_name']} · {name}"
+        source=session.scalar(select(m.DataSource).where(m.DataSource.name==source_name))
+        if not source:
+            source=m.DataSource(name=source_name,url=entry['source_url'],kind='CATALOGUE',
+                license_note='档案资料链接；内容为综合整理，正式引用前需核验原文')
+            session.add(source);session.flush()
+        item=session.scalar(select(m.Species).where(m.Species.scientific_name==name))
+        if item is None:
+            item=m.Species(scientific_name=name,is_non_avian_dinosaur=True,dna_evidence='NO_VERIFIED_DNA',source_id=source.id)
+            session.add(item);session.flush()
+        item.common_name=entry['common_name']
+        item.taxonomy=entry['taxonomy']
+        item.evolutionary_period=entry['period']
+        item.region=entry['region']
+        item.taxon_rank=entry['rank']
+        item.clade=entry['clade']
+        item.description=entry['description']
+        item.uncertainty=entry.get('uncertainty','')
+        item.image_status='available' if name in media else entry.get('image_status','missing')
+        if not item.research_notes:item.research_notes=entry.get('evidence_note','')
+        item.source_id=source.id
+    return len(entries)
+
 def seed(session):
     for slug,name,common,period,region,taxonomy,notes in FOSSILS:
         source=session.scalar(select(m.DataSource).where(m.DataSource.name==f'NHM / {slug}'))
@@ -55,9 +96,11 @@ def seed(session):
             'dataset_order':manifest['records'].index(entry)}
     source.last_successful_sync=max(datetime.fromisoformat(e['retrieved_at']) for e in manifest['records'])
     source.sync_error=None
+    imported=seed_catalogue(session)
     session.commit()
+    return imported
 
 if __name__=='__main__':
     with SessionLocal() as session:
-        seed(session)
-    print('Imported sourced species and verified COX1 cache into PostgreSQL; no invented specimens.')
+        imported=seed(session)
+    print(f'Imported sourced species, verified COX1 cache and {imported} catalogue entries into PostgreSQL; no invented specimens.')
