@@ -107,10 +107,11 @@ def species(db:DB,q:str='',period:str|None=None,non_avian:bool|None=None,limit:i
     if q:query=query.where(m.Species.scientific_name.ilike(f'%{q}%')|m.Species.common_name.ilike(f'%{q}%'))
     if period:query=query.where(m.Species.evolutionary_period.ilike(f'%{period}%'))
     if non_avian is not None:query=query.where(m.Species.is_non_avian_dinosaur==non_avian)
-    rows=[]
-    for s in db.scalars(query.order_by(m.Species.scientific_name).limit(limit).offset(offset)):
-        rows.append({**row(s),'source':row(get(db,m.DataSource,s.source_id))})
-    return rows
+    items=list(db.scalars(query.order_by(m.Species.scientific_name).limit(limit).offset(offset)))
+    # Load every referenced source in one query instead of one SELECT per species.
+    source_ids={s.source_id for s in items}
+    sources={s.id:row(s) for s in db.scalars(select(m.DataSource).where(m.DataSource.id.in_(source_ids)))} if source_ids else {}
+    return [{**row(s),'source':sources.get(s.source_id)} for s in items]
 
 @router.get('/species/{ident}')
 def species_detail(ident:UUID,db:DB):
