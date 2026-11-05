@@ -9,7 +9,8 @@ const PAIR_SPACING=.36;
 // Calibrated against rendered screenshots: the molecule's projected height runs slightly
 // ahead of the geometric span because the strands sit off the focal plane.
 const DNA_FIT_WORLD_HEIGHT=(BASE_PAIRS-1)*PAIR_SPACING*1.1;
-const DNA_WORLD_ASPECT=.23;
+// Projected width / height of the leaning molecule, used to keep it clear of the annotations.
+const DNA_WORLD_ASPECT=.42;
 // Horizontal safety margin kept clear for the annotation labels on both sides.
 const DNA_LABEL_RESERVE=190;
 export default function DNA(){
@@ -22,9 +23,11 @@ export default function DNA(){
   renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','DNA 双螺旋结构示意，自动缓慢旋转；可拖拽旋转、滚轮缩放，方向键旋转，加减键缩放，Home 复位');el.appendChild(renderer.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.1,100);camera.position.set(0,0,DEFAULT_CAMERA_DISTANCE);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.minDistance=9.0;controls.maxDistance=29;controls.enableDamping=true;controls.dampingFactor=.07;controls.rotateSpeed=.55;
-  // The axis is kept vertical and centred: the idle spin is about the molecule's own Y axis,
-  // so the silhouette never swings sideways into the copy on either side of the column.
-  const group=new T.Group();group.rotation.y=.62;scene.add(group);
+  // The molecule keeps its default lean (a fixed tilt on the parent) while the spin stays on
+  // the molecule's own Y axis inside it. Tilting the spinning group itself made the lean
+  // precess around the vertical axis, which is what used to swing the helix sideways.
+  const tilt=new T.Group();tilt.rotation.z=-.2;scene.add(tilt);
+  const group=new T.Group();group.rotation.y=.62;tilt.add(group);
   scene.add(new T.AmbientLight('#b9ccd8',.55));const key=new T.DirectionalLight('#edf6f5',4);key.position.set(-3,5,7);scene.add(key);const rim=new T.DirectionalLight('#91b8d8',3.2);rim.position.set(4,1,-4);scene.add(rim);const warm=new T.PointLight('#c9a074',4,13,2);warm.position.set(-3,-1,3);scene.add(warm);
   let seed=94017;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const count=BASE_PAIRS,positions:number[]=[],colors:number[]=[],white=new T.Color('#d4e0e4'),teal=new T.Color('#91c4ad'),amber=new T.Color('#d8ac77');
@@ -104,9 +107,9 @@ export default function DNA(){
    // but it must never reach the copy or the three labels beside its column.
    const layoutHeight=el.parentElement?.clientHeight||el.clientHeight;
    renderer.setSize(el.clientWidth,el.clientHeight);
-   const factor=innerWidth>=1250?1.2:innerWidth>=851?1.02:1.0;
+   const factor=innerWidth>=851?1.2:1.0;
    const byWidth=(el.clientWidth-DNA_LABEL_RESERVE)/DNA_WORLD_ASPECT;
-   const targetPx=Math.min(layoutHeight*factor,byWidth);
+   const targetPx=Math.max(220,Math.min(layoutHeight*factor,byWidth));
    const fovRad=2*Math.atan(DNA_FIT_WORLD_HEIGHT*el.clientHeight/(2*DEFAULT_CAMERA_DISTANCE*targetPx));
    camera.fov=Math.min(85,T.MathUtils.radToDeg(fovRad));
    camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();
