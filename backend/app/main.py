@@ -1,8 +1,11 @@
 from contextlib import asynccontextmanager
 from datetime import datetime,timezone
+import os
+from pathlib import Path
 from uuid import UUID
 from fastapi import FastAPI,HTTPException,Depends
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel,Field
 from sqlalchemy import select,text,update
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
@@ -81,3 +84,9 @@ def run(data:Input,db:Session=Depends(get_db)):
 def evolve(data:Input,db:Session=Depends(get_db)):
     if not data.homologous_confirmed:raise HTTPException(422,'请确认同一基因、相同方向和可比区段；算法不能自动证明同源性')
     return submit(data,db,'evolution')
+
+# Single-process deployment: when GENESIS_FRONTEND_DIST points at a built SPA, serve it here
+# so one port exposes /api and the site. Unset in development, where Vite serves the frontend.
+frontend_dist=os.environ.get('GENESIS_FRONTEND_DIST','')
+if frontend_dist and Path(frontend_dist).is_dir():
+    app.mount('/',StaticFiles(directory=frontend_dist,html=True),name='spa')
