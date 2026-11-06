@@ -271,7 +271,7 @@
       "source_name": "PBDB: Parkinson 1822 (orig. descr.)",
       "source_url": "https://paleobiodb.org/data1.2/refs/single.json?id=ref:68091&show=both",
       "image_status": "missing",
-      "uncertainty": "属名历史上长期作为分类垃圾桶，现有效种与归属仍在修订。"
+      "uncertainty": "属名历史上长期作为分类垃圾桶，现有效种与归属仍在修订。来源归属存疑：PBDB 记 Parkinson 1822 原始描述，学界通行常引 Buckland 1824，命名优先权需核对原文。"
     },
     {
       "scientific_name": "Torvosaurus",
@@ -991,7 +991,7 @@
       "source_name": "PBDB: Parks 1923 (orig. descr.)",
       "source_url": "https://paleobiodb.org/data1.2/refs/single.json?id=ref:12343&show=both",
       "image_status": "missing",
-      "uncertainty": "冠饰功能与种级划分仍有讨论。"
+      "uncertainty": "冠饰功能与种级划分仍有讨论。来源归属存疑：PBDB 记录经 Corythosaurus intermedius 间接归属 Parks 1923，直接命名文献需核对。"
     },
     {
       "scientific_name": "Rhabdodon",
@@ -1336,7 +1336,7 @@
       "source_name": "PBDB: Marsh 1889 (orig. descr.)",
       "source_url": "https://paleobiodb.org/data1.2/refs/single.json?id=ref:7835&show=both",
       "image_status": "missing",
-      "uncertainty": "标本零散，属种划分仍有讨论。"
+      "uncertainty": "标本零散，属种划分仍有讨论。来源归属存疑：PBDB 该条引 Marsh 1889，原始文献标题疑与三角龙相关，需核对原文后再引用。"
     },
     {
       "scientific_name": "Edmontonia",
