@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, HttpUrl
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, cast, String, or_
 from sqlalchemy.orm import Session
 from .db import get_db
 from . import models as m
@@ -253,12 +253,16 @@ def add_job(data:JobInput,db:DB):
 def run_job(ident:UUID,db:DB):return execute_job(db,get(db,m.AnalysisJob,ident))
 
 @router.get('/jobs')
-def jobs(db:DB,project_id:UUID|None=None,status:str|None=None,algorithm:str|None=None,limit:int=Query(50,ge=1,le=200),offset:int=Query(0,ge=0)):
+def jobs(db:DB,project_id:UUID|None=None,status:str|None=None,algorithm:str|None=None,limit:int=Query(50,ge=1,le=200),offset:int=Query(0,ge=0),q:str=Query('',max_length=200)):
     query=select(m.AnalysisJob)
     if project_id:query=query.where(m.AnalysisJob.project_id==project_id)
     if status:query=query.where(m.AnalysisJob.status==status)
     if algorithm:query=query.where(m.AnalysisJob.algorithm==algorithm)
-    return [row(j,('result',)) for j in db.scalars(query.order_by(m.AnalysisJob.created_at.desc()).limit(limit).offset(offset))]
+    if q.strip():
+        needle=q.strip().replace('\\','\\\\').replace('%','\\%').replace('_','\\_')
+        pattern=f'%{needle}%'
+        query=query.where(or_(cast(m.AnalysisJob.id,String).ilike(pattern,escape='\\'),cast(m.AnalysisJob.created_at,String).ilike(pattern,escape='\\')))
+    return [row(j,('result',)) for j in db.scalars(query.order_by(m.AnalysisJob.created_at.desc(),m.AnalysisJob.id.desc()).limit(limit).offset(offset))]
 
 @router.get('/jobs/{ident}')
 def job(ident:UUID,db:DB):
@@ -280,6 +284,7 @@ def bundle(ident:UUID,db:DB):
         with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr('input.fasta',verified_file(original.relative_path,original.sha256).read_bytes())
             manifest={'job_id':str(job.id),'algorithm':job.algorithm,'parameters':job.parameters,
+                'project_id':str(job.project_id) if job.project_id else None, 'research_context':job.parameters.get('research_context'),
                 'software_versions':job.software_versions,'created_at':str(job.created_at),'finished_at':str(job.finished_at),
                 'input_sha256':original.sha256,'classification':job.result['classification'],'sources':job.result.get('sources'), 'files':[]}
             for item in files:

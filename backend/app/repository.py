@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 from importlib.metadata import version
+from contextlib import contextmanager
 from fastapi import HTTPException
 from sqlalchemy import select, text as sql_text
 from sqlalchemy.orm import Session
@@ -67,17 +68,21 @@ def source_manifest(session, sequences, fasta_hash):
                      'source': seq.provenance.get('source_url', source.url), 'retrieved_at': seq.retrieved_at.isoformat()})
     return {'title': '现代鸟类线粒体 COX1', 'classification': 'REAL DATA', 'records': rows, 'fasta_sha256': fasta_hash}
 
-def create_job(session, file, sequences, algorithm, parameters, project_id=None):
-    if project_id: get(session, m.ResearchProject, project_id)
+def create_job(session, file, sequences, algorithm, parameters, project_id=None, *, commit=True, **group):
+    if project_id:
+        project = get(session, m.ResearchProject, project_id)
+        parameters = {**parameters, 'research_context': {'project_id': str(project.id), 'title': project.title,
+            'subject': project.subject_snapshot, 'scope': '研究对象组织实验，不表示输入 DNA 来自该恐龙'}}
     job = m.AnalysisJob(project_id=project_id, input_file_id=file.id, algorithm=algorithm,
-                        parameters=parameters, status='pending')
+                        parameters=parameters, status='pending', **group)
     session.add(job); session.flush()
     # Match original FASTA order, never database insertion or accession ordering.
     text = verified_file(file.relative_path, file.sha256).read_text(encoding='utf-8')
     order = {r['id']: i for i, r in enumerate(analyze(text)['records'])}
     for seq in sequences:
         session.add(m.JobSequence(job_id=job.id, sequence_id=seq.id, position=order[seq.label]))
-    session.commit()
+    if commit: session.commit()
+    else: session.flush()
     return job
 
 def artifact(session, job, content, kind, filename, media_type):
@@ -89,14 +94,20 @@ def artifact(session, job, content, kind, filename, media_type):
     session.add(item); session.flush()
     return item
 
-def execute_job(session, job):
+@contextmanager
+def computation_lock(session):
     # Dedicated connection keeps the lock across status commits and across API workers.
     with session.bind.connect() as lock:
         if not lock.execute(sql_text('SELECT pg_try_advisory_lock(743675001)')).scalar():
             raise HTTPException(429,'已有科研计算在运行，任务已保留，请稍后重试')
-        try:return _execute_job(session,job)
+        try: yield
         finally:
             lock.execute(sql_text('SELECT pg_advisory_unlock(743675001)'));lock.commit()
+
+def execute_job(session, job):
+    if job.comparison_id:
+        raise HTTPException(409, '对比实验的子任务须从对比实验统一运行，防止汇总失效')
+    with computation_lock(session): return _execute_job(session, job)
 
 def _execute_job(session, job):
     # Row-level lock prevents two requests from running the same persisted job.
@@ -142,6 +153,8 @@ def _execute_job(session, job):
             session.add(experiment);session.flush();result['reconstruction_id']=str(experiment.id)
         elif job.algorithm != 'statistics': raise ValueError('不支持的算法')
         result['job_id']=str(job.id)
+        result['project_id']=str(job.project_id) if job.project_id else None
+        result['research_context']=job.parameters.get('research_context')
         result['software']={n:version(n) for n in ['biopython','fastapi','sqlalchemy']}
         result['duration_seconds']=round((now()-job.started_at).total_seconds(),3)
         out=io.StringIO();writer=csv.writer(out);writer.writerow(['sequence','length','gc_percent','A','C','G','T','N'])

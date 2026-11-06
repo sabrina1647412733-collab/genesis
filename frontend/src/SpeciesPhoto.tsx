@@ -1,13 +1,15 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import media from './data/species-media.json';
+import CladeDrawing from './CladeDrawing';
+export const hasSpeciesPhoto=(name:string)=>media.some(entry=>entry.species===name);
 
-export default function SpeciesPhoto({scientificName,compact=false}:{scientificName:string;compact?:boolean}){
+export default function SpeciesPhoto({scientificName,compact=false,clade}:{scientificName:string;compact?:boolean;clade?:string|null}){
  const item=media.find(entry=>entry.species===scientificName);
  const [open,setOpen]=useState(false),[failed,setFailed]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null),title=useId();
  useEffect(()=>{setFailed(false);setOpen(false)},[scientificName]);
  useEffect(()=>{const node=dialog.current;if(!node)return;if(open&&!node.open)node.showModal();else if(!open&&node.open)node.close()},[open]);
- if(!item)return <div className="photo-unavailable">暂无经过核验的物种配图</div>;
+ if(!item)return compact?<div className="photo-unavailable">暂无可用图源</div>:<CladeDrawing clade={clade}/>;
  return <>
   <figure className={`species-photo${compact?' compact':''}`}>
    <button className="species-photo-open" aria-label={`查看${scientificName}大图与图片来源`} onClick={()=>setOpen(true)}>

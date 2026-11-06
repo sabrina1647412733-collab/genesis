@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 from Bio import AlignIO, Phylo
+from Bio.Phylo.BaseTree import Tree, Clade
 from Bio.Phylo.TreeConstruction import DistanceMatrix, DistanceTreeConstructor
 
 
@@ -31,9 +32,17 @@ def infer(aligned, labels):
         raise ValueError('没有所有序列均为 A/C/G/T 的共同有效位点')
     matrix = [[sum(a[k] != b[k] for k in valid) / len(valid) for b in aligned] for a in aligned]
     ids = [f'seq_{i+1}' for i in range(len(labels))]
-    dm = DistanceMatrix(ids, [row[:i+1] for i, row in enumerate(matrix)])
-    tree = DistanceTreeConstructor().nj(dm)
-    tree.rooted = False
+    if max(max(row) for row in matrix) == 0:
+        # Identical sequences: p-distance NJ would divide by zero. Fall back to a
+        # topology-only star tree with zero branch lengths — no fabricated scale bars.
+        tree = Tree(root=Clade(clades=[Clade(name=ident) for ident in ids]))
+        tree.rooted = False
+        topology_fallback = True
+    else:
+        dm = DistanceMatrix(ids, [row[:i+1] for i, row in enumerate(matrix)])
+        tree = DistanceTreeConstructor().nj(dm)
+        tree.rooted = False
+        topology_fallback = False
     out = io.StringIO()
     Phylo.write(tree, out, 'newick')
     def node(c):
@@ -44,6 +53,7 @@ def infer(aligned, labels):
             'variable_sites': variable, 'conserved_sites': len(valid)-variable,
             'newick': out.getvalue(), 'tree': node(tree.root),
             'negative_branches': any((c.branch_length or 0) < 0 for c in tree.find_clades()),
+            'topology_fallback': topology_fallback,
             'model': 'p-distance', 'missing_policy': 'global complete deletion: exclude N and gaps',
             'tree_method': 'Biopython Neighbor Joining; unrooted; no bootstrap'}
 

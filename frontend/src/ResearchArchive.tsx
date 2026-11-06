@@ -1,14 +1,18 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import Results from './Results';
 import type {Result} from './types';
+import {api} from './api';
+import {useResearch} from './ResearchContext';
+import ComparisonHistory from './ComparisonHistory';
+export {api} from './api';
 export type Project={id:string;title:string};
-export type Job={id:string;algorithm:string;status:string;created_at:string;error:string|null;project_id:string|null};
-export async function api(url:string,options?:RequestInit){const r=await fetch(url,options);let d;try{d=await r.json()}catch{throw Error('服务返回无效响应，请检查数据库连接')}if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:d.detail?.message||'请求失败');return d}
+export type Job={id:string;algorithm:string;status:string;created_at:string;error:string|null;project_id:string|null;comparison_id?:string|null};
 export function ProjectPicker({value,onChange}:{value:string;onChange:(id:string)=>void}){
+ const{activate}=useResearch();
  const[projects,setProjects]=useState<Project[]>([]),[title,setTitle]=useState(''),[error,setError]=useState('');
  const load=()=>api('/api/projects').then(setProjects).catch(e=>setError(e.message));useEffect(()=>{load()},[]);
- async function create(){try{const p=await api('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,description:'GENESIS 研究项目'})});setTitle('');await load();onChange(p.id);setError('')}catch(e){setError((e as Error).message)}}
- return <div className="project-picker"><label>关联研究项目 <select aria-label="研究项目" value={value} onChange={e=>onChange(e.target.value)}><option value="">未分组</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label><input aria-label="新研究项目名称" value={title} onChange={e=>setTitle(e.target.value)} placeholder="新研究项目名称" maxLength={200}/><button disabled={!title.trim()} onClick={create}>创建项目</button>{error&&<p className="amber">{error}</p>}</div>
+ async function create(){try{const p=await api('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,description:'GENESIS 研究项目'})});setTitle('');await load();onChange(p.id);await activate(p.id);setError('')}catch(e){setError((e as Error).message)}}
+ return <div className="project-picker"><label>关联研究项目 <select aria-label="研究项目" value={value} onChange={e=>{onChange(e.target.value);void activate(e.target.value)}}><option value="">未分组</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label><input aria-label="新研究项目名称" value={title} onChange={e=>setTitle(e.target.value)} placeholder="新研究项目名称" maxLength={200}/><button disabled={!title.trim()} onClick={create}>创建项目</button>{error&&<p className="amber">{error}</p>}</div>
 }
 export function SavedFiles({jobId}:{jobId:string}){
  const[files,setFiles]=useState<{id:string;filename:string;kind:string;byte_size:number}[]>([]),[error,setError]=useState(''),[packing,setPacking]=useState(false),[revision,setRevision]=useState(0);
@@ -19,52 +23,34 @@ export function SavedFiles({jobId}:{jobId:string}){
 }
 const ALGORITHM_LABEL:Record<string,string>={statistics:'序列统计',evolution:'比对与演化',reconstruction:'模拟重建'};
 const STATUS_LABEL:Record<string,string>={pending:'等待运行',running:'运行中',completed:'已完成',failed:'失败',interrupted:'已中断'};
-export default function ResearchArchive(){
- const[jobs,setJobs]=useState<Job[]>([]),[project,setProject]=useState(''),[algorithm,setAlgorithm]=useState(''),[status,setStatus]=useState(''),[q,setQ]=useState('');
- const[result,setResult]=useState<Result|null>(null),[openedFrom,setOpenedFrom]=useState<string>(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
- useEffect(()=>{const abort=new AbortController();setBusy(true);setError('');const params=new URLSearchParams();if(project)params.set('project_id',project);if(algorithm)params.set('algorithm',algorithm);api('/api/jobs?'+params,{signal:abort.signal}).then(d=>{if(!abort.signal.aborted)setJobs(d)}).catch(e=>{if(!abort.signal.aborted)setError(e.message)}).finally(()=>{if(!abort.signal.aborted)setBusy(false)});return()=>abort.abort()},[project,algorithm,revision]);
- useEffect(()=>{setResult(null);setOpenedFrom('')},[project,algorithm,status]);
- const filtered=jobs.filter(job=>{
-  if(status&&job.status!==status)return false;
-  if(!q.trim())return true;
-  const needle=q.trim().toLowerCase();
-  return [job.id,job.algorithm,ALGORITHM_LABEL[job.algorithm]||'',new Date(job.created_at).toLocaleDateString('zh-CN')].join(' ').toLowerCase().includes(needle);
- });
- async function open(job:Job){try{setBusy(true);setError('');const d=await api('/api/jobs/'+job.id);if(!d.result)throw Error(d.error||'任务尚无结果');setResult(d.result);setOpenedFrom(job.id)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- async function run(job:Job){try{setBusy(true);setError('');setResult(await api(`/api/jobs/${job.id}/run`,{method:'POST'}));setOpenedFrom(job.id);setRevision(n=>n+1)}catch(e){setError((e as Error).message);setRevision(n=>n+1)}finally{setBusy(false)}}
- return <section className="workbench-page">
-  <div className="page-heading">
-   <div><h1>研究成果</h1><p>重新打开以前的实验，查看方法、树与已保存的成果文件；所有任务都保存在数据库中，重启后仍可查询。</p><p className="page-meta">数据库持久化 · 任务可重新打开</p></div>
-  </div>
-
-  <div className="archive-toolbar">
-   <ProjectPicker value={project} onChange={setProject}/>
-   <div className="archive-selects">
-    <label>算法<select aria-label="筛选任务类型" value={algorithm} onChange={e=>setAlgorithm(e.target.value)}><option value="">全部</option><option value="statistics">序列统计</option><option value="evolution">比对与演化</option><option value="reconstruction">模拟重建</option></select></label>
-    <label>状态<select aria-label="筛选任务状态" value={status} onChange={e=>setStatus(e.target.value)}><option value="">全部</option><option value="completed">已完成</option><option value="pending">等待运行</option><option value="failed">失败</option></select></label>
-    <input aria-label="搜索任务" placeholder="搜索任务编号 / 日期" value={q} onChange={e=>setQ(e.target.value)}/>
-    <button onClick={()=>setRevision(n=>n+1)}>刷新档案</button>
-    <span className="archive-count">{filtered.length} / {jobs.length} 个任务</span>
-   </div>
-  </div>
-
-  {busy&&<p role="status" className="archive-status">读取/运行数据库任务…</p>}
-  {error&&<p role="alert" className="amber">{error}</p>}
-
-  <div className="scroll archive-table"><table><thead><tr><th>任务</th><th>算法</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
-   {filtered.map(j=><tr key={j.id} className={j.id===openedFrom?'opened':''}>
-    <td><code>{j.id.slice(0,8)}</code></td>
-    <td>{ALGORITHM_LABEL[j.algorithm]||j.algorithm}</td>
-    <td><span className={`status-pill ${j.status}`}>{STATUS_LABEL[j.status]||j.status}</span>{j.error&&<p className="amber">{j.error}</p>}</td>
-    <td>{new Date(j.created_at).toLocaleString('zh-CN')}</td>
-    <td>{j.status==='completed'?<button disabled={busy} onClick={()=>open(j)}>打开结果 / 树</button>:j.status==='pending'?<button disabled={busy} onClick={()=>run(j)}>运行已保存任务</button>:<span className="muted">保留输入与错误记录</span>}</td>
-   </tr>)}
-  </tbody></table></div>
-  {!busy&&!error&&!filtered.length&&<p className="archive-empty">没有匹配的任务；清空筛选或先在实验室运行一次分析。</p>}
-
-  {result&&<div className="result-area">
-   <div className="lab-result-head"><h2>已打开的实验结果</h2><span>任务 {openedFrom.slice(0,8)} · 方法、参数与成果文件可追溯</span></div>
-   <Results result={result}/>
-  </div>}
+type OpenedJob={id:string;project_id:string|null;parameters:Record<string,unknown>;artifacts:{id:string;filename:string;byte_size:number;kind:string}[]};
+export default function ResearchArchive({initialJobId=null}:{initialJobId?:string|null}){
+ const{project:activeProject,loading:projectLoading}=useResearch();
+ const openedRef=useRef<HTMLDivElement>(null),deepRequest=useRef<string|null>(null),selectionRequest=useRef(0);
+ const[archiveView,setArchiveView]=useState<'experiments'|'comparisons'|'record'>('experiments');
+ const[jobs,setJobs]=useState<Job[]>([]),[project,setProject]=useState(activeProject?.id||''),[algorithm,setAlgorithm]=useState(''),[status,setStatus]=useState(''),[q,setQ]=useState(''),[page,setPage]=useState(0);
+ const[result,setResult]=useState<Result|null>(null),[detail,setDetail]=useState<OpenedJob|null>(null),[openedFrom,setOpenedFrom]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0),[hasMore,setHasMore]=useState(false);
+ const[recordInfo,setRecordInfo]=useState<{title:string;created_at:string;job_counts:{algorithm:string;status:string;count:number}[]}|null>(null);
+ useEffect(()=>{if(result){openedRef.current?.focus({preventScroll:true});openedRef.current?.scrollIntoView({block:'start',behavior:'instant'})}},[openedFrom]);
+ useEffect(()=>{const abort=new AbortController();setBusy(true);setError('');const params=new URLSearchParams({limit:'31',offset:String(page*30)});if(project)params.set('project_id',project);if(algorithm)params.set('algorithm',algorithm);if(status)params.set('status',status);if(q.trim())params.set('q',q.trim().replaceAll('/','-'));api('/api/jobs?'+params,{signal:abort.signal}).then(d=>{if(!abort.signal.aborted){setHasMore(d.length>30);setJobs(d.slice(0,30))}}).catch(e=>{if(!abort.signal.aborted)setError(e.message)}).finally(()=>{if(!abort.signal.aborted)setBusy(false)});return()=>abort.abort()},[project,algorithm,status,q,page,revision]);
+ const close=()=>{selectionRequest.current++;setResult(null);setDetail(null);setOpenedFrom('')};
+ const filter=(kind:string,value:string)=>{setPage(0);close();if(kind==='algorithm')setAlgorithm(value);if(kind==='status')setStatus(value);if(kind==='project')setProject(value);if(kind==='q')setQ(value)};
+ useEffect(()=>{filter('project',activeProject?.id||'')},[activeProject?.id]);
+ useEffect(()=>{setRecordInfo(null);if(archiveView!=='record'||!project)return;const abort=new AbortController();api('/api/projects/'+project,{signal:abort.signal}).then(setRecordInfo).catch(e=>{if(!abort.signal.aborted)setError(e.message)});return()=>abort.abort()},[archiveView,project,revision]);
+ async function openJob(id:string){const token=++selectionRequest.current;try{setBusy(true);setError('');const d=await api('/api/jobs/'+id);if(!d.result)throw Error(d.error||'任务尚无结果');if(token!==selectionRequest.current)return;setResult(d.result);setOpenedFrom(id);setDetail(d);setArchiveView('experiments')}catch(e){if(token===selectionRequest.current)setError((e as Error).message)}finally{setBusy(false)}}
+ useEffect(()=>{if(!projectLoading&&initialJobId&&deepRequest.current!==initialJobId){deepRequest.current=initialJobId;void openJob(initialJobId)}},[initialJobId,projectLoading]);
+ async function run(job:Job){try{setBusy(true);setError('');await api(`/api/jobs/${job.id}/run`,{method:'POST'});await openJob(job.id);setRevision(n=>n+1)}catch(e){setError((e as Error).message);setRevision(n=>n+1)}finally{setBusy(false)}}
+ if(result&&detail)return <section className="studio-page archive-reading"><div className="opened-result" ref={openedRef} tabIndex={-1} aria-label="已打开的实验结果"><div className="studio-viewbar"><button onClick={close}>返回实验记录</button><span>任务 <code>{openedFrom.slice(0,8)}</code></span></div><div className="scientific-stage research-primary"><Results key={openedFrom} result={result}/></div><details className="studio-advanced"><summary>实际运行参数与任务归属</summary><p>项目 ID：{detail.project_id||'未分组'}</p><pre>{JSON.stringify(detail.parameters,null,2)}</pre></details></div></section>;
+ return <section className="studio-page journal-studio">
+  <div className="research-heading"><div><h1>研究成果</h1><p>按项目查看历史实验、条件对比与完整研究记录。</p></div><span className="evidence-label">输入、方法与结果可追溯</span></div>
+  <div className="studio-viewbar"><div className="workspace-switch" aria-label="研究记录视图">{([['experiments','实验记录'],['comparisons','对比实验'],['record','综合记录']] as const).map(([id,label])=><button key={id} className={archiveView===id?'active':''} aria-pressed={archiveView===id} onClick={()=>setArchiveView(id)}>{label}</button>)}</div><button disabled={busy} onClick={()=>setRevision(n=>n+1)}>刷新记录</button></div>
+  <details className="studio-advanced project-archive-switch"><summary>{activeProject?.title||'全部项目'} · 切换归档项目</summary><ProjectPicker value={project} onChange={id=>filter('project',id)}/></details>
+  {busy&&<p role="status" className="source-caption">正在读取或运行任务…</p>}{error&&<p role="alert" className="error">{error}</p>}
+  {archiveView==='comparisons'?<ComparisonHistory projectId={project} revision={revision}/>:archiveView==='record'?<section className="project-record-view"><h2>{recordInfo?.title||'项目综合记录'}</h2>{project?<><p>{activeProject?.subject_snapshot.scientific_name||'通用研究项目'}</p><dl className="record-facts"><div><dt>实验记录</dt><dd>{recordInfo?recordInfo.job_counts.reduce((n,c)=>n+c.count,0)+' 条':'正在读取…'}</dd></div><div><dt>资料身份</dt><dd>{activeProject?.subject_snapshot.verification==='USER_UNVERIFIED'?'用户录入 · 未核验':activeProject?.subject_snapshot.scientific_name?'来源目录 · 引用前需核验':'未设置研究对象'}</dd></div><div><dt>项目创建</dt><dd>{recordInfo?new Date(recordInfo.created_at).toLocaleString('zh-CN'):'正在读取…'}</dd></div></dl><p>综合 JSON 包含资料快照、实际实验结果、参数、数据来源、随机种子、运行时间和成果文件清单。</p><a className="record-export" href={`/api/projects/${project}/record`} download={`genesis-project-${project}.json`}>导出综合研究记录 JSON ↓</a><p className="scientific-boundary">科研文件可从各任务单独下载。研究对象与 DNA 来源分别留档，模拟结果不会标记为真实测序。</p></>:<p>先在上方选择一个研究项目，才能读取和导出综合记录。</p>}</section>:<>
+   <div className="journal-toolbar"><label className="journal-search">查找实验<input aria-label="搜索任务" placeholder="任务编号或日期，如 2026-11-06" value={q} onChange={e=>filter('q',e.target.value)}/></label><label>方法<select aria-label="筛选实验类型" value={algorithm} onChange={e=>filter('algorithm',e.target.value)}><option value="">全部实验</option>{Object.entries(ALGORITHM_LABEL).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>状态<select aria-label="筛选实验状态" value={status} onChange={e=>filter('status',e.target.value)}><option value="">全部状态</option>{Object.entries(STATUS_LABEL).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>
+   <div className="scroll journal-table"><table><thead><tr><th>实验编号</th><th>方法</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>{jobs.map(j=><tr key={j.id}><td><code title={j.id}>{j.id.slice(0,8)}</code></td><td>{ALGORITHM_LABEL[j.algorithm]||j.algorithm}{j.comparison_id&&<small className="journal-batch">对比子任务</small>}</td><td><span className={`status-pill ${j.status}`}>{STATUS_LABEL[j.status]||j.status}</span>{j.error&&<details><summary>错误记录</summary><p className="amber">{j.error}</p></details>}</td><td>{new Date(j.created_at).toLocaleString('zh-CN')}</td><td>{j.status==='completed'?<button disabled={busy} onClick={()=>openJob(j.id)}>打开结果 ↗</button>:j.status==='pending'&&!j.comparison_id?<button disabled={busy} onClick={()=>run(j)}>运行已保存任务</button>:j.comparison_id?<button onClick={()=>setArchiveView('comparisons')}>查看对比批次</button>:<span className="muted">输入已保留</span>}</td></tr>)}</tbody></table></div>
+   {!busy&&!error&&!jobs.length&&<div className="journal-empty"><h2>当前条件下没有实验</h2><p>调整筛选，或到实验室加载参考数据开始计算。</p><a href="#基因实验室">进入序列实验室</a></div>}
+   <div className="history-pagination"><button disabled={busy||page===0} onClick={()=>setPage(p=>p-1)}>上一页</button><span>第 {page+1} 页 · 本页 {jobs.length} 项</span><button disabled={busy||!hasMore} onClick={()=>setPage(p=>p+1)}>下一页</button></div>
+  </>}
  </section>;
 }

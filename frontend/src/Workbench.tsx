@@ -1,76 +1,45 @@
-import {useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import Results from './Results';
+import {sequencePreview} from './sequencePreview';
 import {api,ProjectPicker} from './ResearchArchive';
 import SequenceLibrary from './SequenceLibrary';
 import type {Manifest,Result} from './types';
 import './results.css';
+import {useResearch} from './ResearchContext';
 export type LabState={fasta:string;project:string;confirmed:boolean;manifest:Manifest|null;result:Result|null};
 
 export default function Workbench({mode,state,setState}:{mode:'genome'|'evolution';state:LabState;setState:(value:LabState)=>void}){
+ const{project:activeProject}=useResearch();
+ const currentProject=useRef(activeProject?.id||'');currentProject.current=activeProject?.id||'';
+ const mounted=useRef(true);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+ const[tab,setTab]=useState<'input'|'result'>('input'),[selected,setSelected]=useState(0);
+ const preview=useMemo(()=>sequencePreview(state.fasta),[state.fasta]);
+ useEffect(()=>{if(state.result)setTab('result')},[state.result]);
  const[busy,setBusy]=useState(''),[error,setError]=useState('');
  const patch=(part:Partial<LabState>)=>setState({...state,...part});
  const change=(text:string)=>{patch({fasta:text,result:null,manifest:null,confirmed:false});setError('')};
  async function sample(){setBusy('读取已核验数据集…');setError('');try{const d=await api('/api/dataset');patch({fasta:d.fasta,manifest:d.manifest,result:null,confirmed:false})}catch(e){setError((e as Error).message)}finally{setBusy('')}}
  async function upload(f:File){setBusy('校验并保存 FASTA…');setError('');try{if(f.size>200000)throw Error('文件不得超过 200 KB');const body=new FormData();body.append('file',f);await api('/api/uploads',{method:'POST',body});change((await f.text()).replace(/^\uFEFF/,''))}catch(e){setError((e as Error).message)}finally{setBusy('')}}
- async function run(evolution:boolean){setBusy(evolution?'MAFFT 比对 → 距离矩阵 → NJ 构树；正在执行真实算法…':'正在计算碱基统计并保存任务…');setError('');patch({result:null});try{const result=await api(evolution?'/api/evolution':'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fasta:state.fasta,homologous_confirmed:state.confirmed,project_id:state.project||null})});patch({result})}catch(e){setError((e as Error).message)}finally{setBusy('')}}
+ async function run(evolution:boolean){const submittedProject=currentProject.current;setBusy(evolution?'MAFFT 比对 → 距离矩阵 → NJ 构树；正在执行真实算法…':'正在计算碱基统计并保存任务…');setError('');patch({result:null});try{const result=await api(evolution?'/api/evolution':'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fasta:state.fasta,homologous_confirmed:state.confirmed,project_id:submittedProject||null})});if(mounted.current&&currentProject.current===submittedProject)patch({result});else if(mounted.current)setError('实验已保存在原研究项目，请到研究成果打开。')}catch(e){setError((e as Error).message)}finally{setBusy('')}}
  const evolution=mode==='evolution';const recordCount=state.fasta.split(/\r?\n/).filter(l=>l.startsWith('>')).length;
  const hasInput=!!state.fasta.trim(),hasResult=!!state.result;
 
- return <section className="workbench-page">
-  <div className="page-heading">
-   <div><h1>{evolution?'演化研究工作台':'基因序列实验室'}</h1><p>{evolution?'从同源序列、真实比对到无根基因树。':'导入、检查和分析 DNA，保留每一次实验的来源与参数。'}</p><p className="page-meta">{evolution?'模型推断 · 单基因树不等于物种树':'真实序列计算 · NCBI RefSeq 已核验数据'}</p></div>
-  </div>
-
-  <ol className="lab-steps" aria-label="实验流程">
-   <li className={hasInput?'done':''}><b>01</b>输入序列</li>
-   <li className={state.confirmed?'done':''}><b>02</b>确认同源与参数</li>
-   <li className={hasResult?'done':''}><b>03</b>运行分析</li>
-   <li className={hasResult?'done':''}><b>04</b>查看与导出</li>
-  </ol>
-
-  <div className="workbench-grid">
-   <div className="workbench-input">
-    <fieldset className="workbench-fields" disabled={!!busy}>
-     <section className="lab-section">
-      <div className="lab-step-head"><span>01</span><h2>序列输入</h2><em>{recordCount} 条待校验序列</em></div>
-      <div className="actions">
-       <button disabled={!!busy} onClick={sample}>加载鸟类 COX1</button>
-       <label className="file-label">导入 FASTA<input aria-label="上传 FASTA" disabled={!!busy} type="file" accept=".fa,.fasta,.fna,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label>
-      </div>
-      {state.manifest&&<div className="lab-source-badge">REAL DATA / NCBI RefSeq · {state.manifest.records.length} 条已核验序列</div>}
-      {state.manifest&&<p className="input-help">{state.manifest.records.map(s=>s.organism).join(' · ')}<br/>完整 COX1 注释提取；正式论文需检查编码框及比对质量。</p>}
-      <textarea aria-label="FASTA 序列" disabled={!!busy} value={state.fasta} onChange={e=>change(e.target.value)} placeholder={'>序列标题\nACGT…'}/>
-      <p className="input-help">FASTA · A/C/G/T/N · ≤200 KB · 标题不可重复</p>
-      <SequenceLibrary onLoad={change}/>
-     </section>
-
-     <section className="lab-section">
-      <div className="lab-step-head"><span>02</span><h2>研究项目</h2><em>可选，用于归档</em></div>
-      <ProjectPicker value={state.project} onChange={project=>patch({project})}/>
-     </section>
-    </fieldset>
-   </div>
-
-   <aside className="method-sidebar">
-    <div className="lab-step-head"><span>03</span><h2>{evolution?'同源与演化推断':'统计与质量检查'}</h2></div>
-    <label className="check"><input type="checkbox" disabled={!!busy} checked={state.confirmed} onChange={e=>patch({confirmed:e.target.checked})}/>{evolution?'演化分析确认：同一基因、同方向和可比区段。':'统计确认：序列来自同一基因区段。'}</label>
-    <button className="primary" disabled={!!busy||!state.fasta||(evolution&&!state.confirmed)} onClick={()=>run(evolution)}>{evolution?'运行比对与演化分析':'运行序列统计'}</button>
-    <button disabled={!!busy||!state.fasta||(!evolution&&!state.confirmed)} onClick={()=>run(!evolution)}>{evolution?'仅运行序列统计':'运行比对与演化分析'}</button>
-    <p className="micro-note">比对算法不能自动证明同源性；单基因树不等于完整物种树，无外群时不推断演化方向。</p>
-    <dl className="method-table">
-     <div><dt>输入上限</dt><dd>{evolution?'3–16 条 / 50–5,000 bp':'1–32 条 / ≤20,000 bp'}</dd></div>
-     <div><dt>{evolution?'比对与建树':'统计口径'}</dt><dd>{evolution?'MAFFT → p-distance → 无根 NJ':'长度、GC%、A/C/G/T/N 计数'}</dd></div>
-     <div><dt>存档内容</dt><dd>输入、参数、软件版本与成果文件</dd></div>
-    </dl>
-   </aside>
-  </div>
-
-  {busy&&<div role="status" className="task-status"><span className="status-spinner"/>{busy}<small>结果将写入研究档案，请保持页面打开。</small></div>}
-  {error&&<div role="alert" className="error"><strong>此次操作未完成</strong><p>{error}</p><span>检查输入或服务状态后，可直接重试；已保存的历史不会被清空。</span></div>}
-
-  {state.result?<div className="result-area">
-   <div className="lab-result-head"><h2>结果与导出</h2><span>{state.result.job_id?'已保存任务 '+state.result.job_id.slice(0,8):'当前会话结果'}</span></div>
-   <Results result={state.result}/>
-  </div>:!busy&&<div className="empty-state"><span>⌁</span><h2>准备开始实验</h2><p>加载鸟类参考数据，或导入 FASTA 文件。结果会保存在研究档案中。</p></div>}
+ const current=preview.records[selected]||preview.records[0];
+ const total=preview.records.reduce((n,r)=>n+r.length,0);
+ return <section className={`studio-page sequence-studio${tab==='result'&&hasResult?' reading-result':''}`}>
+  <div className="research-heading"><div><h1>{evolution?'演化研究':'DNA 序列分析'}</h1><p>{evolution?'选择可比的同源序列，完成真实比对与无根基因树推断。':'加载参考数据或导入 FASTA，检查后运行并保存。'}</p></div><span className="evidence-label">{evolution?'模型推断 · 无 bootstrap':'实际序列计算'}</span></div>
+  <div className="studio-viewbar"><div className="workspace-switch"><button className={tab==='input'?'active':''} aria-pressed={tab==='input'} onClick={()=>setTab('input')}>输入序列</button><button disabled={!hasResult} className={tab==='result'?'active':''} aria-pressed={tab==='result'} onClick={()=>setTab('result')}>查看结果</button></div><a href={evolution?'#基因实验室':'#演化研究'}>{evolution?'切换到序列统计':'切换到比对与构树'}</a></div>
+  {tab==='input'?<fieldset className="sequence-workbench" disabled={!!busy}>
+   <div className="sequence-sourcebar"><div className="input-actions"><button onClick={sample}>加载鸟类 COX1 ↗</button><label className="file-label">导入 FASTA<input aria-label="上传 FASTA" type="file" accept=".fa,.fasta,.fna,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label></div><span>{preview.records.length} 条序列 / {total.toLocaleString()} bp</span></div>
+   <p className="source-caption">{state.manifest?`真实参考数据 · NCBI RefSeq · ${state.manifest.records.length} 条现代鸟类 COX1`:'用户输入 · 序列来源尚未核验'}</p>
+   <label className="editor-label" htmlFor="fasta-editor">FASTA 序列<span>{recordCount} 条标题</span></label>
+   <textarea id="fasta-editor" aria-label="FASTA 序列" value={state.fasta} onChange={e=>change(e.target.value)} placeholder={'>序列标题\nACGT…'} spellCheck={false}/>
+   <div className="sequence-editor-foot"><p>A/C/G/T/N · ≤200 KB · 标题不可重复</p><span>输入预览，提交后由服务器严格校验</span></div>
+   {preview.issues.length>0&&<div role="alert" className="input-issues">{preview.issues.map(t=><p key={t}>{t}</p>)}</div>}
+   {current&&<div className="sequence-preview-line"><label>预览序列<select aria-label="预览输入序列" value={preview.records.indexOf(current)} onChange={e=>setSelected(Number(e.target.value))}>{preview.records.map((r,i)=><option key={i} value={i}>{r.id}</option>)}</select></label><span>{current.length} bp · GC {current.gc===null?'不适用':current.gc.toFixed(2)+'%'} · N {current.unknown}</span><div className="base-ribbon" aria-label="选中序列前 180 个碱基">{[...current.sequence.slice(0,180)].map((b,i)=><i key={i} data-base={b} title={`位点 ${i+1}: ${b}`}/>)}</div><small>显示前 {Math.min(180,current.length)} bp</small></div>}
+   <div className="studio-runbar"><label className="check"><input type="checkbox" checked={state.confirmed} onChange={e=>patch({confirmed:e.target.checked})}/>{evolution?'确认序列来自同一基因、同方向及可比区段。':'已检查输入与来源；统计支持单条或多条 DNA。'}</label><button className="primary" disabled={!!busy||!hasInput||preview.issues.length>0||(evolution&&!state.confirmed)} onClick={()=>run(evolution)}>{busy?'正在计算…':evolution?'运行比对与演化分析':'运行序列统计'}</button></div>
+   <div className="studio-support"><details><summary>方法、输入限制与科学边界</summary><dl className="method-table"><div><dt>输入上限</dt><dd>{evolution?'3–16 条 / 每条 50–5,000 bp':'1–32 条 / 每条 ≤20,000 bp'}</dd></div><div><dt>方法</dt><dd>{evolution?'MAFFT → p-distance → 无根 NJ':'长度、GC%、A/C/G/T/N 计数'}</dd></div><div><dt>归档</dt><dd>输入、参数、软件版本及结果文件</dd></div></dl><p>{evolution?'算法不能自动证明同源性。单基因树不等于完整物种树；无外群时不推断演化方向，未做 bootstrap。':'GC 分母只计 A/C/G/T，N 单独统计；碱基组成不能证明来源或测序质量。'}</p></details><details><summary>已保存序列与归档项目</summary><ProjectPicker value={activeProject?.id||''} onChange={project=>patch({project})}/><SequenceLibrary onLoad={change}/></details></div>
+  </fieldset>:state.result&&<div className="scientific-stage research-primary"><Results result={state.result}/></div>}
+  {busy&&<p role="status" className="task-status">{busy}</p>}{error&&<div role="alert" className="error"><strong>此次操作未完成</strong><p>{error}</p></div>}
  </section>;
 }

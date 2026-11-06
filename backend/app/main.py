@@ -14,6 +14,7 @@ from .analysis import analyze
 from .db import get_db,SessionLocal,engine
 from . import models as m
 from .api import router
+from .research import router as research_router
 from .repository import store_fasta,create_job,execute_job,source_manifest
 from .storage import verified_file
 
@@ -27,6 +28,7 @@ async def lifespan(app):
                     try:
                         with SessionLocal() as db:
                             db.execute(update(m.AnalysisJob).where(m.AnalysisJob.status=='running').values(status='interrupted',finished_at=datetime.now(timezone.utc),error='服务中断；原始输入与任务参数已保留，请创建新任务重新运行'))
+                            db.execute(update(m.SimulationComparison).where(m.SimulationComparison.status=='running').values(status='interrupted',finished_at=datetime.now(timezone.utc),error='服务中断；已完成子任务保留，请新建对比实验'))
                             db.commit()
                     finally:
                         lock.execute(text('SELECT pg_advisory_unlock(743675001)'));lock.commit()
@@ -36,6 +38,7 @@ async def lifespan(app):
 
 app=FastAPI(title='GENESIS',version='0.3.0',lifespan=lifespan)
 app.include_router(router)
+app.include_router(research_router)
 
 @app.exception_handler(IntegrityError)
 async def integrity_error(request,exc):

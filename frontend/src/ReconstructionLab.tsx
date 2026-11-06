@@ -3,6 +3,8 @@ import Results from './Results';
 import {api,ProjectPicker} from './ResearchArchive';
 import type {Result} from './types';
 import './results.css';
+import ComparisonLab from './ComparisonLab';
+import {useResearch} from './ResearchContext';
 
 const PARAMS=[
  {key:'seed',title:'随机种子',min:0,max:2147483647,step:1,hint:'同一种子可复现同一次模拟'},
@@ -13,82 +15,39 @@ const PARAMS=[
 ] as const;
 
 export default function ReconstructionLab(){
- const[sequences,setSequences]=useState<{id:string;label:string}[]>([]);
+ const{project:activeProject,loading:projectLoading}=useResearch();
+ const[mode,setMode]=useState<'single'|'comparison'>('single');
+ const[batchBusy,setBatchBusy]=useState(false);
+ const[tab,setTab]=useState<'parameters'|'result'>('parameters');
+ const[sequences,setSequences]=useState<{id:string;label:string;evidence_type?:string}[]>([]);
  const[reference,setReference]=useState('');
- const[project,setProject]=useState('');
+ const[project,setProject]=useState(activeProject?.id||'');
  const[values,setValues]=useState<Record<string,number>>({seed:42,coverage:10,damage:.1,errorRate:.01,fragment:60});
  const[result,setResult]=useState<Result|null>(null);
  const[busy,setBusy]=useState(false);
  const[error,setError]=useState('');
 
- useEffect(()=>{api('/api/sequences').then(d=>{setSequences(d);if(d.length)setReference(d[0].id)}).catch(e=>setError(e.message))},[]);
- const set=(key:string,value:number)=>setValues(v=>({...v,[key]:value}));
+ useEffect(()=>{api('/api/sequences?limit=200').then(d=>{const sorted=[...d].sort((a,b)=>Number(b.evidence_type==='REAL_DATA')-Number(a.evidence_type==='REAL_DATA'));setSequences(sorted);if(sorted.length)setReference(sorted[0].id)}).catch(e=>setError(e.message))},[]);
+ const set=(key:string,value:number)=>{setValues(v=>({...v,[key]:value}));setResult(null);setTab('parameters')};
 
  async function run(){
   try{setBusy(true);setError('');
    setResult(await api('/api/reconstructions',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({reference_sequence_id:reference,project_id:project||null,seed:values.seed,coverage:values.coverage,damage_rate:values.damage,error_rate:values.errorRate,fragment_length:values.fragment})}));
+    body:JSON.stringify({reference_sequence_id:reference,project_id:activeProject?.id||project||null,seed:values.seed,coverage:values.coverage,damage_rate:values.damage,error_rate:values.errorRate,fragment_length:values.fragment})}));setTab('result');
   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
  const selected=sequences.find(s=>s.id===reference);
 
- return <section className="workbench-page">
-  <div className="page-heading">
-   <div><h1>虚拟损伤与共识重建</h1>
-    <p>随机片段化、端部损伤、随机替换与多数共识：用已知参考序列生成可复现的教学模拟，用来理解古 DNA 研究中的方法边界。</p>
-    <p className="page-meta">教学模拟 · 不是古 DNA 重建</p></div>
-  </div>
-
-  <div className="alert amber-alert"><strong>不能被当作真实古 DNA 重建</strong><p>片段位置使用模拟真值进行投票，不执行未知位置读段映射，也不涉及任何恐龙 DNA。所有结果都标记为 SIMULATION。</p></div>
-
-  <ol className="lab-steps" aria-label="模拟流程"><li className={reference?'done':''}><b>01</b>选择参考序列</li><li><b>02</b>设置损伤参数</li><li className={result?'done':''}><b>03</b>运行并保存</li><li className={result?'done':''}><b>04</b>查看对比与导出</li></ol>
-
-  <div className="workbench-grid">
-   <div className="workbench-input">
-    <section className="lab-section">
-     <div className="lab-step-head"><span>01</span><h2>参考序列</h2><em>来自已核验的鸟类 COX1 数据集</em></div>
-     <label className="field-block">模拟用参考序列
-      <select aria-label="模拟参考序列" value={reference} onChange={e=>setReference(e.target.value)}>
-       {sequences.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
-      </select>
-     </label>
-     {selected&&<p className="input-help">当前参考：{selected.label} · 片段将按设定覆盖度随机采样并做端部损伤。</p>}
-    </section>
-
-    <section className="lab-section">
-     <div className="lab-step-head"><span>02</span><h2>模拟参数</h2><em>参数会写入实验档案</em></div>
-     <div className="param-grid">
-      {PARAMS.map(p=><label key={p.key} className="param">
-       <span>{p.title}</span>
-       <input aria-label={p.title} type="number" min={p.min} max={p.max} step={p.step} value={values[p.key]} onChange={e=>set(p.key,Number(e.target.value))}/>
-       <small>{p.hint}</small>
-      </label>)}
-     </div>
-    </section>
-
-    <section className="lab-section">
-     <div className="lab-step-head"><span>—</span><h2>归档</h2><em>可选</em></div>
-     <ProjectPicker value={project} onChange={setProject}/>
-    </section>
-   </div>
-
-   <aside className="method-sidebar">
-    <div className="lab-step-head"><span>03</span><h2>运行模拟</h2></div>
-    <dl className="method-table">
-     <div><dt>参考</dt><dd>{selected?selected.label:'未选择'}</dd></div>
-     <div><dt>覆盖度 / 片段</dt><dd>{values.coverage}× / {values.fragment} bp</dd></div>
-     <div><dt>损伤 / 错误</dt><dd>{(values.damage*100).toFixed(0)}% / {(values.errorRate*100).toFixed(0)}%</dd></div>
-     <div><dt>随机种子</dt><dd>{values.seed}</dd></div>
-    </dl>
-    <button className="primary" disabled={busy||!reference} onClick={run}>{busy?'运行模拟并保存…':'运行并保存模拟实验'}</button>
-    <p className="micro-note">结果为教学模拟；准确率指标只反映模拟设定下的共识效果，不代表真实测序或古 DNA 研究结论。</p>
-   </aside>
-  </div>
-
-  {error&&<div role="alert" className="error"><strong>模拟未完成</strong><p>{error}</p></div>}
-  {result?<div className="result-area">
-   <div className="lab-result-head"><h2>损伤与重建对比</h2><span>已标为 SIMULATION · 参数与结果已保存</span></div>
-   <Results result={result}/>
-  </div>:!busy&&<div className="empty-state"><span>⌁</span><h2>准备运行模拟</h2><p>选择参考序列、调整参数后运行；结果会保存到研究成果档案，可重新打开。</p></div>}
+ return <section className="studio-page damage-studio">
+  <div className="research-heading"><div><h1>古 DNA 损伤模拟</h1><p>使用现代参考序列，观察假设性片段损伤与已知位置共识重建。</p></div><span className="evidence-label simulation">教学模拟 · 非古 DNA</span></div>
+  <div className="studio-viewbar"><div className="workspace-switch"><button disabled={busy||batchBusy} className={mode==='single'?'active':''} aria-pressed={mode==='single'} onClick={()=>setMode('single')}>单次实验</button><button disabled={busy||batchBusy} className={mode==='comparison'?'active':''} aria-pressed={mode==='comparison'} onClick={()=>setMode('comparison')}>多条件对比实验</button></div>{mode==='single'&&result&&<button disabled={busy} onClick={()=>setTab(tab==='result'?'parameters':'result')}>{tab==='result'?'调整参数':'查看已保存结果'}</button>}</div>
+  {(mode==='comparison'||tab==='parameters')&&<fieldset className="simulation-reference" disabled={busy||batchBusy||projectLoading}><label>参考序列<select aria-label="模拟参考序列" value={reference} onChange={e=>{setReference(e.target.value);setResult(null);setTab('parameters')}}>{sequences.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label><span className="source-caption">{selected?.evidence_type==='REAL_DATA'?'真实现代 DNA 参考':selected?.evidence_type==='SIMULATION'?'模拟序列':'用户输入 · 来源未核验'}</span></fieldset>}
+  {mode==='comparison'?<ComparisonLab key={reference} reference={reference} onBusyChange={setBatchBusy}/>:tab==='result'&&result?<div className="scientific-stage research-primary"><Results result={result}/></div>:<fieldset className="simulation-controls" disabled={busy||projectLoading}>
+   <div className="simulation-main-params">{PARAMS.filter(p=>['coverage','fragment','damage'].includes(p.key)).map(p=><label key={p.key} className="param"><span>{p.title}</span><input aria-label={p.title} type="number" min={p.min} max={p.max} step={p.step} value={values[p.key]} onChange={e=>set(p.key,Number(e.target.value))}/><small>{p.hint}</small></label>)}</div>
+   <details className="studio-advanced"><summary>随机种子、替换错误与归档项目</summary><div className="simulation-advanced-params">{PARAMS.filter(p=>['seed','errorRate'].includes(p.key)).map(p=><label key={p.key} className="param"><span>{p.title}</span><input aria-label={p.title} type="number" min={p.min} max={p.max} step={p.step} value={values[p.key]} onChange={e=>set(p.key,Number(e.target.value))}/><small>{p.hint}</small></label>)}</div><ProjectPicker value={project} onChange={setProject}/></details>
+   <div className="studio-runbar"><p>seed {values.seed} · 随机替换 {(values.errorRate*100).toFixed(1)}%<br/><span>参数、随机种子和实际结果随任务保存。</span></p><button className="primary" disabled={busy||!reference} onClick={run}>{busy?'模拟正在运行…':'运行并保存模拟实验'}</button></div>
+   <ol className="simulation-method-flow" aria-label="模拟方法"><li><strong>参考输入</strong><span>已知的参考碱基</span></li><li><strong>片段与损伤</strong><span>末端转换及随机替换</span></li><li><strong>已知坐标共识</strong><span>投票恢复，平票为 N</span></li></ol><p className="scientific-boundary">这不是未知 reads 映射或真实古 DNA 重建。运行后才会显示本次实际模拟片段和可评估指标。</p>
+  </fieldset>}
+  {busy&&<p role="status" className="task-status">正在生成模拟片段、投票共识并保存实验…</p>}{error&&<p role="alert" className="error">{error}</p>}
  </section>;
 }

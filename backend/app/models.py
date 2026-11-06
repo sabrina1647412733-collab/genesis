@@ -56,6 +56,21 @@ class ResearchProject(Identified, Base):
     __tablename__ = 'research_projects'
     title: Mapped[str] = mapped_column(String(200), index=True)
     description: Mapped[str] = mapped_column(Text, default='')
+    species_id: Mapped[UUID | None] = mapped_column(ForeignKey('species.id', ondelete='RESTRICT'), index=True)
+    subject_snapshot: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
+
+class SimulationComparison(Identified, Base):
+    __tablename__ = 'simulation_comparisons'
+    project_id: Mapped[UUID | None] = mapped_column(ForeignKey('research_projects.id', ondelete='RESTRICT'), index=True)
+    reference_sequence_id: Mapped[UUID] = mapped_column(ForeignKey('gene_sequences.id', ondelete='RESTRICT'))
+    parameters: Mapped[dict] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(20), default='pending')
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    summary: Mapped[dict | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(Text)
+    __table_args__ = (CheckConstraint("status IN ('pending','running','completed','failed','interrupted')", name='ck_comparison_status'),
+        CheckConstraint("status != 'completed' OR (summary IS NOT NULL AND finished_at IS NOT NULL)", name='ck_comparison_completed'))
 
 class SequenceFile(Identified, Base):
     __tablename__ = 'sequence_files'
@@ -92,6 +107,9 @@ class GeneSequence(Identified, Base):
 class AnalysisJob(Identified, Base):
     __tablename__ = 'analysis_jobs'
     project_id: Mapped[UUID | None] = mapped_column(ForeignKey('research_projects.id', ondelete='RESTRICT'), index=True)
+    comparison_id: Mapped[UUID | None] = mapped_column(ForeignKey('simulation_comparisons.id', ondelete='RESTRICT'), index=True)
+    comparison_condition: Mapped[int | None] = mapped_column(Integer)
+    comparison_repeat: Mapped[int | None] = mapped_column(Integer)
     input_file_id: Mapped[UUID] = mapped_column(ForeignKey('sequence_files.id', ondelete='RESTRICT'), index=True)
     algorithm: Mapped[str] = mapped_column(String(100), index=True)
     parameters: Mapped[dict] = mapped_column(JSONB, default=dict)
@@ -101,7 +119,9 @@ class AnalysisJob(Identified, Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str | None] = mapped_column(Text)
     result: Mapped[dict | None] = mapped_column(JSONB)
-    __table_args__ = (CheckConstraint("status IN ('pending','running','completed','failed','interrupted')", name='ck_job_status'), CheckConstraint("status != 'completed' OR (result IS NOT NULL AND finished_at IS NOT NULL)", name='ck_completed_job_result'), CheckConstraint('finished_at IS NULL OR started_at IS NULL OR finished_at >= started_at', name='ck_job_timing'))
+    __table_args__ = (CheckConstraint("status IN ('pending','running','completed','failed','interrupted')", name='ck_job_status'), CheckConstraint("status != 'completed' OR (result IS NOT NULL AND finished_at IS NOT NULL)", name='ck_completed_job_result'), CheckConstraint('finished_at IS NULL OR started_at IS NULL OR finished_at >= started_at', name='ck_job_timing'),
+        CheckConstraint('(comparison_id IS NULL AND comparison_condition IS NULL AND comparison_repeat IS NULL) OR (comparison_id IS NOT NULL AND comparison_condition IS NOT NULL AND comparison_repeat IS NOT NULL AND comparison_condition >= 0 AND comparison_repeat >= 0)', name='ck_job_comparison_coordinates'),
+        UniqueConstraint('comparison_id', 'comparison_condition', 'comparison_repeat', name='uq_job_comparison_run'))
 
 class JobSequence(Base):
     __tablename__ = 'job_sequences'

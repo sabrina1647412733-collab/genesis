@@ -21,6 +21,11 @@ FOSSILS=[
 CATALOG=ROOT/'data/catalog/dinosaurs.json'
 SPECIES_MEDIA=ROOT/'frontend/src/data/species-media.json'
 
+# Avialae members are not non-avian dinosaurs. The catalogue's Chinese clade label
+# (e.g. 兽脚类) cannot separate Avialae from non-avian theropods, so keep an explicit
+# name list instead of fragile field inference. Archaeopteryx: PBDB txn:39240, prl=Avialae.
+AVIALAE_EXCLUDED = {'Archaeopteryx'}
+
 def seed_catalogue(session, path=None):
     """Idempotent upsert of the curated dinosaur catalogue.
 
@@ -44,8 +49,9 @@ def seed_catalogue(session, path=None):
             session.add(source);session.flush()
         item=session.scalar(select(m.Species).where(m.Species.scientific_name==name))
         if item is None:
-            item=m.Species(scientific_name=name,is_non_avian_dinosaur=True,dna_evidence='NO_VERIFIED_DNA',source_id=source.id)
+            item=m.Species(scientific_name=name,is_non_avian_dinosaur=name not in AVIALAE_EXCLUDED,dna_evidence='NO_VERIFIED_DNA',source_id=source.id)
             session.add(item);session.flush()
+        item.is_non_avian_dinosaur = name not in AVIALAE_EXCLUDED
         item.common_name=entry['common_name']
         item.taxonomy=entry['taxonomy']
         item.evolutionary_period=entry['period']

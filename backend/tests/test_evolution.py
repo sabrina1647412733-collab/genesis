@@ -22,6 +22,15 @@ def test_empty_valid_sites():
         infer(['NN', 'NN', 'NN'], ['a', 'b', 'c'])
 
 
+def test_identical_sequences_fall_back_to_topology():
+    r = infer(['ACGT', 'ACGT', 'ACGT'], ['a', 'b', 'c'])
+    assert r['topology_fallback'] is True
+    assert r['matrix'][0][1] == 0.0
+    tree = Phylo.read(io.StringIO(r['newick']), 'newick')
+    assert {c.name for c in tree.get_terminals()} == {'seq_1', 'seq_2', 'seq_3'}
+    assert all((c.branch_length or 0) == 0 for c in tree.find_clades())
+
+
 def test_api_confirmation_and_tool_missing(monkeypatch):
     c = TestClient(app)
     assert c.post('/api/evolution', json={'fasta': '>a\nACGT'}).status_code == 422

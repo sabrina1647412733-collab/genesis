@@ -1,0 +1,50 @@
+[
+  {
+    "genus": "Tyrannosaurus",
+    "publisher": "Natural History Museum, London",
+    "title": "Tyrannosaurus — Dino Directory",
+    "url": "https://www.nhm.ac.uk/discover/dino-directory/tyrannosaurus.html",
+    "scope": "属级概述；不能替代种级鉴定或具体标本证据",
+    "verified_at": "2026-11-06"
+  },
+  {
+    "genus": "Triceratops",
+    "publisher": "Natural History Museum, London",
+    "title": "Triceratops — Dino Directory",
+    "url": "https://www.nhm.ac.uk/discover/dino-directory/triceratops.html",
+    "scope": "属级概述；不能替代种级鉴定或具体标本证据",
+    "verified_at": "2026-11-06"
+  },
+  {
+    "genus": "Velociraptor",
+    "publisher": "Natural History Museum, London",
+    "title": "Velociraptor — Dino Directory",
+    "url": "https://www.nhm.ac.uk/discover/dino-directory/velociraptor.html",
+    "scope": "属级概述；不能替代种级鉴定或具体标本证据",
+    "verified_at": "2026-11-06"
+  },
+  {
+    "genus": "Stegosaurus",
+    "publisher": "Natural History Museum, London",
+    "title": "Stegosaurus — Dino Directory",
+    "url": "https://www.nhm.ac.uk/discover/dino-directory/stegosaurus.html",
+    "scope": "属级概述；不能替代种级鉴定或具体标本证据",
+    "verified_at": "2026-11-06"
+  },
+  {
+    "genus": "Allosaurus",
+    "publisher": "Natural History Museum, London",
+    "title": "Allosaurus — Dino Directory",
+    "url": "https://www.nhm.ac.uk/discover/dino-directory/allosaurus.html",
+    "scope": "属级概述；不能替代种级鉴定或具体标本证据",
+    "verified_at": "2026-11-06"
+  },
+  {
+    "genus": "Spinosaurus",
+    "publisher": "Natural History Museum, London",
+    "title": "Spinosaurus — Dino Directory",
+    "url": "https://www.nhm.ac.uk/discover/dino-directory/spinosaurus.html",
+    "scope": "属级概述；不能替代种级鉴定或具体标本证据",
+    "verified_at": "2026-11-06"
+  }
+]

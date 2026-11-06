@@ -1,0 +1,21 @@
+{
+  "source": "https://github.com/pbakaus/impeccable",
+  "commit": "c3bb418ee38ee49a6b999b7752c1368f3123a2bd",
+  "skill_version": "4.8.0",
+  "engine_version": "0.1.18",
+  "scope": "project .agents/skills/impeccable",
+  "engine_cache": "E:/AI-Platform/toolchain/impeccable",
+  "hooks_installed": false,
+  "telemetry": false,
+  "installation_method": "Codex skill-installer git sparse checkout",
+  "skill_files": 63,
+  "skill_bytes": 2279298,
+  "verified_engine_sibling": ".agents/skills/impeccable/scripts/bin/windows-x64/impeccable.exe",
+  "manual_detector": {
+    "exit_code": 2,
+    "findings": 1,
+    "rule": "side-tab",
+    "source": "frontend/src/workspace.css:2",
+    "resolution": "Changed legacy .error border-left width from 2px to 1px, preserving error content and amber state. Original detector JSON retained; not claiming a second clean scan."
+  }
+}

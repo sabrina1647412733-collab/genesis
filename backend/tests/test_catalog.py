@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from app.main import app
 from app.db import SessionLocal, ROOT
 from app import models as m
-from app.seed import seed_catalogue
+from app.seed import seed_catalogue, AVIALAE_EXCLUDED
 
 client = TestClient(app)
 CATALOG = ROOT / 'data/catalog/dinosaurs.json'
@@ -35,20 +35,23 @@ def test_catalogue_file_matches_contract():
 def test_catalogue_import_is_idempotent():
     with SessionLocal() as db:
         before = db.scalar(select(func.count()).select_from(m.Species).where(m.Species.is_non_avian_dinosaur.is_(True)))
-        assert before == 100
+        assert before >= 99  # User-entered research subjects may extend the seeded catalogue; Avialae members are excluded.
         assert seed_catalogue(db) == 100
         db.commit()
         after = db.scalar(select(func.count()).select_from(m.Species).where(m.Species.is_non_avian_dinosaur.is_(True)))
-        assert after == before == 100
+        assert after == before
 
 
 def test_database_matches_the_catalogue():
-    expected = Counter(e['clade'] for e in _entries())
+    entries = [e for e in _entries() if e['scientific_name'] not in AVIALAE_EXCLUDED]
+    expected = Counter(e['clade'] for e in entries)
     rows = client.get('/api/species', params={'non_avian': 'true', 'limit': 200}).json()
-    assert len(rows) == 100
+    names = {e['scientific_name'] for e in entries}
+    rows = [row for row in rows if row['scientific_name'] in names]
+    assert len(rows) == len(entries)
     assert Counter(row['clade'] for row in rows) == expected
     ranks = Counter(row['taxon_rank'] for row in rows)
-    assert ranks == Counter(e['rank'] for e in _entries())
+    assert ranks == Counter(e['rank'] for e in entries)
     available = {row['scientific_name'] for row in rows if row['image_status'] == 'available'}
     assert 'Tyrannosaurus rex' in available and len(available) == 6
     for row in rows:
@@ -58,14 +61,17 @@ def test_database_matches_the_catalogue():
 
 
 def test_facets_and_filters():
+    entries = [e for e in _entries() if e['scientific_name'] not in AVIALAE_EXCLUDED]
     facets = client.get('/api/species/facets', params={'non_avian': 'true'}).json()
-    assert facets['total'] == 100
-    assert sum(item['count'] for item in facets['clades']) == 100
+    assert facets['total'] >= 99
+    assert sum(item['count'] for item in facets['clades']) >= 99
     assert {item['name'] for item in facets['clades']} == {'兽脚类', '蜥脚形类', '鸟脚类', '角龙类', '剑龙类', '甲龙类', '肿头龙类'}
     theropods = client.get('/api/species', params={'non_avian': 'true', 'clade': '兽脚类', 'limit': 200}).json()
-    assert len(theropods) == 30 and all(row['clade'] == '兽脚类' for row in theropods)
+    assert len(theropods) == Counter(e['clade'] for e in entries)['兽脚类'] and all(row['clade'] == '兽脚类' for row in theropods)
     genera = client.get('/api/species', params={'non_avian': 'true', 'rank': 'genus', 'limit': 200}).json()
-    assert len(genera) == 53 and all(row['taxon_rank'] == 'genus' for row in genera)
+    catalog_names = {e['scientific_name'] for e in entries}
+    seeded_genera = [row for row in genera if row['scientific_name'] in catalog_names]
+    assert len(seeded_genera) == sum(1 for e in entries if e['rank'] == 'genus') and all(row['taxon_rank'] == 'genus' for row in genera)
     by_name = client.get('/api/species', params={'non_avian': 'true', 'q': '霸王龙'}).json()
     assert by_name and any('霸王龙' in row['common_name'] for row in by_name)
     by_region = client.get('/api/species', params={'non_avian': 'true', 'region': '北美洲', 'limit': 200}).json()

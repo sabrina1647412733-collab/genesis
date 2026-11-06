@@ -6,3 +6,13 @@ __pycache__/
 .env
 .runtime/
 *.download.gb
+
+# Impeccable generated state and locally verified engine
+.agents/skills/impeccable/scripts/bin/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/*.png
+.impeccable/hook.cache.json
+.impeccable/hook.pending.json
+.impeccable/live/
