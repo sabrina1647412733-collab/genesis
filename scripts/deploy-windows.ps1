@@ -101,6 +101,8 @@ if (-not (Test-Path .env)) {
     if (-not $appPw) {
         $appPw = Read-Host "genesis 用户已存在，请输入它的密码"
     }
+    $chars = (48..57) + (97..102)
+    $sitePw = -join ($chars | Get-Random -Count 20 | ForEach-Object { [char]$_ })
     $lines = @(
         'POSTGRES_USER=genesis',
         'POSTGRES_DB=genesis',
@@ -108,12 +110,26 @@ if (-not (Test-Path .env)) {
         'POSTGRES_HOST=127.0.0.1',
         'POSTGRES_PORT=5432',
         "GENESIS_FRONTEND_DIST=$Root\frontend\dist",
-        "MAFFT_HOME=$Root\toolchain\mafft-win"
+        "MAFFT_HOME=$Root\toolchain\mafft-win",
+        "GENESIS_PASSWORD=$sitePw",
+        'GENESIS_COOKIE_SECURE=0'
     )
     Set-Content -Path .env -Value $lines -Encoding ASCII
     Log ".env 已生成"
+    Write-Host ""
+    Write-Host "站点访问密码（登录用，请立即保存，之后只存在服务器 .env 中）：" -ForegroundColor Yellow
+    Write-Host "  $sitePw" -ForegroundColor Yellow
 } else {
     Log ".env 已存在，保持不变"
+    if (-not (Select-String -Path .env -Pattern '^GENESIS_PASSWORD=.' -Quiet)) {
+        $chars = (48..57) + (97..102)
+        $sitePw = -join ($chars | Get-Random -Count 20 | ForEach-Object { [char]$_ })
+        Add-Content -Path .env -Value "GENESIS_PASSWORD=$sitePw" -Encoding ASCII
+        Add-Content -Path .env -Value 'GENESIS_COOKIE_SECURE=0' -Encoding ASCII
+        Write-Host ""
+        Write-Host "已为现网 .env 追加站点访问密码（登录用，请立即保存）：" -ForegroundColor Yellow
+        Write-Host "  $sitePw" -ForegroundColor Yellow
+    }
 }
 
 # ---------- 5. Python 依赖 ----------

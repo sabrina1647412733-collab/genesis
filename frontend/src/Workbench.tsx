@@ -6,9 +6,19 @@ import SequenceLibrary from './SequenceLibrary';
 import type {Manifest,Result} from './types';
 import './results.css';
 import {useResearch} from './ResearchContext';
+import {labHash,type ResearchMode} from './navigation';
 export type LabState={fasta:string;project:string;confirmed:boolean;manifest:Manifest|null;result:Result|null};
 
-export default function Workbench({mode,state,setState}:{mode:'genome'|'evolution';state:LabState;setState:(value:LabState)=>void}){
+export default function Workbench({initialMode='genome',state,setState}:{initialMode?:ResearchMode;state:LabState;setState:(value:LabState)=>void}){
+ const[mode,setMode]=useState<ResearchMode>(initialMode);
+ useEffect(()=>{setMode(initialMode)},[initialMode]);
+ const switchMode=(next:ResearchMode)=>{
+  if(next===mode)return;
+  setMode(next);
+  // 保留输入、清掉上一种分析的结果，避免把统计结果误读成进化结果。
+  setState({...state,result:null,confirmed:false});
+  history.replaceState(null,'',labHash(next));
+ };
  const{project:activeProject}=useResearch();
  const currentProject=useRef(activeProject?.id||'');currentProject.current=activeProject?.id||'';
  const mounted=useRef(true);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
@@ -28,7 +38,7 @@ export default function Workbench({mode,state,setState}:{mode:'genome'|'evolutio
  const total=preview.records.reduce((n,r)=>n+r.length,0);
  return <section className={`studio-page sequence-studio${tab==='result'&&hasResult?' reading-result':''}`}>
   <div className="research-heading"><div><h1>{evolution?'演化研究':'DNA 序列分析'}</h1><p>{evolution?'选择可比的同源序列，完成真实比对与无根基因树推断。':'加载参考数据或导入 FASTA，检查后运行并保存。'}</p></div><span className="evidence-label">{evolution?'模型推断 · 无 bootstrap':'实际序列计算'}</span></div>
-  <div className="studio-viewbar"><div className="workspace-switch"><button className={tab==='input'?'active':''} aria-pressed={tab==='input'} onClick={()=>setTab('input')}>输入序列</button><button disabled={!hasResult} className={tab==='result'?'active':''} aria-pressed={tab==='result'} onClick={()=>setTab('result')}>查看结果</button></div><a href={evolution?'#基因实验室':'#演化研究'}>{evolution?'切换到序列统计':'切换到比对与构树'}</a></div>
+  <div className="studio-viewbar"><div className="workspace-switch"><button className={tab==='input'?'active':''} aria-pressed={tab==='input'} onClick={()=>setTab('input')}>输入序列</button><button disabled={!hasResult} className={tab==='result'?'active':''} aria-pressed={tab==='result'} onClick={()=>setTab('result')}>查看结果</button></div><div className="analysis-switch" role="group" aria-label="分析类型"><button className={evolution?'':'active'} aria-pressed={!evolution} onClick={()=>switchMode('genome')}>统计与质量检查</button><button className={evolution?'active':''} aria-pressed={evolution} onClick={()=>switchMode('evolution')}>比对与演化</button></div></div>
   {tab==='input'?<fieldset className="sequence-workbench" disabled={!!busy}>
    <div className="sequence-sourcebar"><div className="input-actions"><button onClick={sample}>加载鸟类 COX1 ↗</button><label className="file-label">导入 FASTA<input aria-label="上传 FASTA" type="file" accept=".fa,.fasta,.fna,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label></div><span>{preview.records.length} 条序列 / {total.toLocaleString()} bp</span></div>
    <p className="source-caption">{state.manifest?`真实参考数据 · NCBI RefSeq · ${state.manifest.records.length} 条现代鸟类 COX1`:'用户输入 · 序列来源尚未核验'}</p>

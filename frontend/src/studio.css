@@ -123,3 +123,24 @@
  .studio-support details.panel .scroll td:last-child{min-width:120px}
  .app-shell.genesis-interface main .studio-support details.panel .scroll td:last-child button{min-width:112px;white-space:nowrap}
 }
+
+/* 合并后的序列分析页：分析类型切换（统计 / 比对与演化） */
+.analysis-switch{display:inline-flex;align-items:center;gap:2px;border:1px solid #7d909733;background:#0f1a21aa}
+.analysis-switch button{border:0;background:none;padding:8px 14px;font-size:11px;color:#8ba3ae;min-height:34px;white-space:nowrap}
+.analysis-switch button:hover{color:#d6e3dd;background:#9fb8c310}
+.analysis-switch button.active{color:#0d1915;background:#aec2b7}
+@media(max-width:760px){
+ .analysis-switch{width:100%;display:flex}
+ .analysis-switch button{flex:1;padding:9px 8px;font-size:11px}
+}
+
+/* 提高优先级，压过全局 .app-shell:not(.core-page) main button 的按钮样式 */
+.app-shell.genesis-interface .studio-viewbar .analysis-switch{display:inline-flex;align-items:center;gap:0;border:1px solid #7d909733;background:#0f1a21aa}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button{border:0;border-bottom:0;background:none;padding:8px 15px;font-size:11px;line-height:1.2;color:#8ba3ae;min-height:34px;white-space:nowrap}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button+button{border-left:1px solid #7d909733}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button:hover{background:#9fb8c310;color:#d6e3dd;border-bottom:0}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button.active{background:#aec2b7;color:#0d1915}
+@media(max-width:760px){
+ .app-shell.genesis-interface .studio-viewbar .analysis-switch{width:100%;display:flex}
+ .app-shell.genesis-interface .studio-viewbar .analysis-switch button{flex:1;padding:9px 8px}
+}

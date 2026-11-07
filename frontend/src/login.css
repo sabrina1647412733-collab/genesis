@@ -1,0 +1,15 @@
+.login-screen{min-height:100svh;display:grid;place-items:center;padding:32px;background:radial-gradient(ellipse at 15% 10%,#34454f66,transparent 55%),radial-gradient(ellipse at 85% 80%,#273a3e33,transparent 50%),#090e12;font-family:'Segoe UI','Microsoft YaHei',sans-serif;color:#d8dfdf}
+.login-card{width:min(400px,100%);padding:38px 34px 26px;background:linear-gradient(150deg,#1a28327d,transparent 65%),#0b131a;border:1px solid #7d90972e;box-shadow:0 25px 90px #0004,inset 0 1px #cfdfdf14}
+.login-brand{display:flex;align-items:center;gap:11px;font:500 19px Rajdhani,'Segoe UI',sans-serif;letter-spacing:4px;color:#d5e0e3}
+.login-brand svg{width:24px;height:30px;color:#9cb4be}
+.login-card h1{font-size:23px;font-weight:400;margin:26px 0 10px;color:#e6ece9;letter-spacing:.5px}
+.login-note{margin:0 0 24px;font-size:12px;line-height:1.9;color:#8ba0a8}
+.login-field{display:grid;gap:8px;font-size:10px;letter-spacing:.4px;color:#8da7ab}
+.login-field input{width:100%;background:#1c2a3240;border:0;border-bottom:1px solid #8da3ab55;padding:12px 10px;color:#d7e2df;font:13px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:0}
+.login-field input:focus{outline:1px solid #9bb8aa80;outline-offset:2px}
+.login-field input[aria-invalid='true']{border-bottom-color:#bb9168}
+.login-error{margin:14px 0 0;padding-left:10px;border-left:1px solid #bb9168;color:#c6a882;font-size:11px;line-height:1.8}
+.login-submit{width:100%;margin:24px 0 0;padding:13px 16px;font-size:12px;cursor:pointer}
+.login-submit:disabled{opacity:.45;cursor:not-allowed}
+.login-foot{margin:24px 0 0;padding-top:16px;border-top:1px solid #7d90972b;font-size:9px;letter-spacing:.3px;color:#6d8b9c;text-align:center}
+.auth-splash{min-height:100svh;display:grid;place-items:center;background:#090e12;color:#7f97a3;font:12px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.4px}
