@@ -285,10 +285,21 @@ def change_password(data: PasswordChange, request: Request, db: Session = Depend
 
 # ---------- 中间件 ----------
 
+# 只读方法默认公开：访客可以浏览档案、数据集、已公开的结果；
+# 写操作（新建项目、运行分析、上传、改名、删除）必须登录。
+PUBLIC_METHODS = {'GET', 'HEAD', 'OPTIONS'}
+WRITE_ALLOWLIST_PUBLIC = {'/api/auth/login', '/api/auth/register', '/api/auth/password-login',
+                          '/api/auth/logout', '/api/auth/status'}
+
+
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
         if not path.startswith('/api/') or path in PUBLIC_API or path.startswith(PUBLIC_PREFIX):
+            return await call_next(request)
+        if request.method in PUBLIC_METHODS:
+            return await call_next(request)
+        if path in WRITE_ALLOWLIST_PUBLIC:
             return await call_next(request)
         from .db import SessionLocal
         try:
@@ -299,4 +310,4 @@ class AuthMiddleware(BaseHTTPMiddleware):
         except Exception:
             # 数据库还没准备好（迁移中）时不拦截，交给具体接口报错。
             return await call_next(request)
-        return JSONResponse(status_code=401, content={'detail': '需要登录后访问'})
+        return JSONResponse(status_code=401, content={'detail': '这个操作需要登录后使用'})

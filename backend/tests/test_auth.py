@@ -49,7 +49,9 @@ def test_register_login_and_gate(client):
     assert client.get('/api/species?limit=1').status_code == 200
 
     assert client.post('/api/auth/logout').status_code == 200
-    assert client.get('/api/species?limit=1').status_code == 401
+    # 访客仍可浏览（GET 公开），但写操作需要登录
+    assert client.get('/api/species?limit=1').status_code == 200
+    assert client.post('/api/projects', json={'title': 'guest-写'}).status_code == 401
     assert client.get('/api/auth/status').json()['authenticated'] is False
 
     assert client.post('/api/auth/login', json={'username': username, 'password': 'wrong-pass-1'}).status_code == 401
@@ -73,7 +75,8 @@ def test_forged_cookie_rejected(client):
     client.post('/api/auth/register', json={'username': _unique_user(), 'password': PASSWORD})
     client.post('/api/auth/logout')
     client.cookies.set('genesis_session', '9999999999:de305d54-75b4-431b-adb2-eb6b9e546014:0:deadbeef')
-    assert client.get('/api/species?limit=1').status_code == 401
+    # 伪造会话不能通过写操作
+    assert client.post('/api/projects', json={'title': 'forged'}).status_code == 401
 
 
 def test_change_password(client):

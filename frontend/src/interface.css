@@ -57,3 +57,14 @@ body:has(.genesis-interface){background:var(--genesis-ground)}
 .app-shell.genesis-interface main select{border:0;border-bottom:1px solid #8daeb644;border-radius:0;background:transparent;box-shadow:none;color:var(--genesis-ink)}
 .app-shell.genesis-interface input[type=file]::file-selector-button{min-height:44px;border:0;border-radius:0;background:transparent;color:var(--genesis-ice);font:inherit;cursor:pointer;padding:8px 12px 8px 0;margin-right:12px}
 @media(min-width:1051px){.app-shell.core-page.genesis-interface .observatory-stage{margin-bottom:clamp(150px,14vw,210px)}}
+
+/* 页头横跨整行：品牌在左、账号在右；导航独占第二行，避免与账号区重叠 */
+.app-shell.genesis-interface>header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:16px;padding-right:22px}
+.app-shell.genesis-interface>header>span{display:none}
+.app-shell.genesis-interface>header .header-account{margin-left:auto}
+.app-shell.genesis-interface>nav{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:26px;padding:0 22px 0 38px;overflow:auto;scrollbar-width:thin}
+.header-login{white-space:nowrap;flex-shrink:0}
+@media(max-width:1050px){
+ .app-shell.genesis-interface>header{padding-right:16px}
+ .app-shell.genesis-interface>nav{padding:0 16px;gap:20px}
+}

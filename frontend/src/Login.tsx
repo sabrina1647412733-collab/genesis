@@ -4,7 +4,7 @@ import './login.css';
 
 type Mode='login'|'register';
 
-export default function Login({status,onSuccess}:{status:AuthStatus;onSuccess:()=>void}){
+export default function Login({status,onSuccess,onClose}:{status:AuthStatus;onSuccess:()=>void;onClose?:()=>void}){
  const passwordMode=status.mode==='password';
  const [mode,setMode]=useState<Mode>('login');
  const [username,setUsername]=useState('');
@@ -17,6 +17,13 @@ export default function Login({status,onSuccess}:{status:AuthStatus;onSuccess:()
  const passRef=useRef<HTMLInputElement>(null);
 
  useEffect(()=>{(passwordMode?passRef:userRef).current?.focus()},[mode,passwordMode]);
+ useEffect(()=>{
+  if(!onClose)return;
+  const prev=document.body.style.overflow;document.body.style.overflow='hidden';
+  const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};
+  window.addEventListener('keydown',onKey);
+  return ()=>{document.body.style.overflow=prev;window.removeEventListener('keydown',onKey)};
+ },[onClose]);
 
  async function submit(event:React.FormEvent){
   event.preventDefault();
@@ -45,8 +52,9 @@ export default function Login({status,onSuccess}:{status:AuthStatus;onSuccess:()
  }
 
  const registering=!passwordMode&&mode==='register';
- return <div className="login-screen">
+ return <div className="login-screen" onClick={e=>{if(e.target===e.currentTarget)onClose?.()}}>
   <form className="login-card" onSubmit={submit}>
+   {onClose&&<button type="button" className="login-close" onClick={onClose} aria-label="关闭登录">关闭 ×</button>}
    <div className="login-brand">
     <svg viewBox="0 0 24 30" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
      <path d="M3 1c0 7 18 7 18 14S3 22 3 29M21 1c0 7-18 7-18 14s18 7 18 14"/>

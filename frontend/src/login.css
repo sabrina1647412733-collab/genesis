@@ -47,3 +47,18 @@
 .login-card .login-field:first-of-type{margin-top:0}
 .login-card .login-field>span{display:block;margin-bottom:7px}
 .login-note+.login-field{margin-top:22px}
+
+/* 登录改为可关闭的弹层：不登录也能浏览，右上角随时登录 */
+.login-screen{position:fixed;inset:0;z-index:200;background:#05090cd9;backdrop-filter:blur(2px)}
+.login-card{position:relative}
+.login-close{position:absolute;top:12px;right:12px;border:0;background:none;color:#8ba0a8;font-size:11px;padding:8px 10px;cursor:pointer;min-height:34px}
+.login-close:hover{color:#dfe9e4}
+.login-card h1{padding-right:64px}
+
+/* 页头账号区：右对齐，不参与导航排布 */
+.app-shell>header{display:flex;align-items:center;gap:18px}
+.app-shell>header>span{margin-left:4px}
+.header-account{margin-left:auto;display:flex;align-items:center;padding-right:22px}
+.header-login{border:1px solid #7d90974d;background:none;color:#c3d4d6;font:11px 'Segoe UI','Microsoft YaHei',sans-serif;padding:8px 14px;cursor:pointer;min-height:34px;letter-spacing:.3px}
+.header-login:hover{border-color:#a7c0ae;color:#e4efe8}
+@media(max-width:760px){.app-shell>header>span{display:none}.header-account{padding-right:14px}.header-login{padding:7px 10px}}
