@@ -17,7 +17,7 @@ const base={records:[record],classification:'USER_DATA',created_at:'2026-11-06T0
 
 test('statistics results render without any evolution object',()=>{
  const html=renderToStaticMarkup(React.createElement(Results,{result:base}));
- assert.match(html,/GC 图表/);assert.match(html,/50.00%/);assert.doesNotMatch(html,/NaN|Infinity/);
+ assert.match(html,/碱基统计/);assert.match(html,/50\.00%/);assert.doesNotMatch(html,/NaN|Infinity/);
 });
 test('legacy simulation without read trace remains readable',()=>{
  const simulation={classification:'SIMULATION',algorithm:'known-origin consensus',limitations:'teaching simulation',consensus:'ACGT',metrics:{fragment_count:1,coverage_fraction:1,accuracy_on_called_sites:1,damage_events:0}};

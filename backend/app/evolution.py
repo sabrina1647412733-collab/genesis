@@ -1,5 +1,6 @@
 """Real MAFFT alignment and unrooted neighbor joining; no synthetic fallback."""
 import io
+import re
 import os
 from pathlib import Path
 import shutil
@@ -31,7 +32,13 @@ def infer(aligned, labels):
     if not valid:
         raise ValueError('没有所有序列均为 A/C/G/T 的共同有效位点')
     matrix = [[sum(a[k] != b[k] for k in valid) / len(valid) for b in aligned] for a in aligned]
+    # Newick 只接受 ASCII 名称：内部用 seq_N，导出与展示时换成可读的短名
+    # （优先 accession，如 NC_001323.1；否则退回序号），避免导出树里全是 seq_1..N。
     ids = [f'seq_{i+1}' for i in range(len(labels))]
+    def short(label, i):
+        head = re.split(r'[\s_]', str(label).strip())[0]
+        return head if re.fullmatch(r'[A-Za-z0-9.]+', head or '') else f'seq_{i+1}'
+    pretty = {f'seq_{i+1}': short(label, i) for i, label in enumerate(labels)}
     if max(max(row) for row in matrix) == 0:
         # Identical sequences: p-distance NJ would divide by zero. Fall back to a
         # topology-only star tree with zero branch lengths — no fabricated scale bars.
@@ -45,17 +52,22 @@ def infer(aligned, labels):
         topology_fallback = False
     out = io.StringIO()
     Phylo.write(tree, out, 'newick')
+    newick = out.getvalue()
+    # 把 seq_N 替换成可读短名（按长度降序替换，避免 seq_1 命中 seq_10）
+    for key in sorted(pretty, key=len, reverse=True):
+        newick = re.sub(rf'{re.escape(key)}', pretty[key], newick)
     def node(c):
-        return {'name': c.name, 'length': c.branch_length or 0, 'children': [node(x) for x in c.clades]}
+        return {'name': pretty.get(c.name, c.name), 'length': c.branch_length or 0,
+                'children': [node(x) for x in c.clades]}
     variable = sum(len({s[i] for s in aligned}) > 1 for i in valid)
     return {'names': labels, 'taxon_mapping': dict(zip(ids, labels)), 'matrix': matrix,
             'alignment_length': length, 'valid_sites': len(valid), 'excluded_sites': length-len(valid),
             'variable_sites': variable, 'conserved_sites': len(valid)-variable,
-            'newick': out.getvalue(), 'tree': node(tree.root),
+            'newick': newick, 'tree': node(tree.root),
             'negative_branches': any((c.branch_length or 0) < 0 for c in tree.find_clades()),
             'topology_fallback': topology_fallback,
-            'model': 'p-distance', 'missing_policy': 'global complete deletion: exclude N and gaps',
-            'tree_method': 'Biopython Neighbor Joining; unrooted; no bootstrap'}
+            'model': 'p-距离（p-distance，成对差异比例）', 'missing_policy': '全局完整删除：含 N 或空位的列在所有序列中一并剔除',
+            'tree_method': '邻接法（Neighbor Joining，Biopython）；无根树；未做 bootstrap 支持度评估'}
 
 
 def evolution(records):

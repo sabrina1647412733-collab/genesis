@@ -171,3 +171,17 @@ class ResearchArtifact(Identified, Base):
     sha256: Mapped[str] = mapped_column(String(64))
     media_type: Mapped[str] = mapped_column(String(100))
     __table_args__ = (CheckConstraint('byte_size > 0', name='ck_artifact_size'),)
+
+class User(Base):
+    """账号体系：用户名 + scrypt 哈希密码。公开注册，注册后自动登录。"""
+    __tablename__ = 'users'
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    username: Mapped[str] = mapped_column(String(40), unique=True)
+    display_name: Mapped[str] = mapped_column(String(80), default='')
+    password_hash: Mapped[str] = mapped_column(Text)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        CheckConstraint("username ~ '^[a-z0-9_]{3,40}$'", name='ck_user_username'),
+    )

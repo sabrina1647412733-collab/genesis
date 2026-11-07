@@ -13,3 +13,37 @@
 .login-submit:disabled{opacity:.45;cursor:not-allowed}
 .login-foot{margin:24px 0 0;padding-top:16px;border-top:1px solid #7d90972b;font-size:9px;letter-spacing:.3px;color:#6d8b9c;text-align:center}
 .auth-splash{min-height:100svh;display:grid;place-items:center;background:#090e12;color:#7f97a3;font:12px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.4px}
+
+/* 登录页：注册/登录切换 */
+.login-switch{margin:18px 0 0;font-size:11px;color:#8ba0a8;text-align:center}
+.login-switch button{border:0;background:none;color:#a9c8c0;font-size:11px;cursor:pointer;padding:4px 6px;text-decoration:underline;text-underline-offset:3px}
+.login-switch button:hover{color:#d6e5dd}
+
+/* 页头用户菜单 */
+.user-menu{position:relative}
+.user-menu-toggle{display:flex;align-items:center;gap:8px;border:0;background:none;color:#c3d4d6;font:11px 'Segoe UI','Microsoft YaHei',sans-serif;padding:6px 8px;cursor:pointer;letter-spacing:0}
+.user-menu-toggle:hover{color:#e4efe8}
+.user-avatar{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#aec2b733;color:#cfe0d6;font-size:11px;font-weight:600}
+.user-name{white-space:nowrap}
+.user-menu-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:210px;background:#0d171e;border:1px solid #7d909733;box-shadow:0 18px 50px #0007;padding:8px;display:grid;gap:2px}
+.user-menu-head{display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px;border-bottom:1px solid #7d909726;margin-bottom:6px}
+.user-menu-head strong{font-size:12px;color:#dbe7e3;font-weight:500}
+.user-menu-head small{font:10px Consolas,monospace;color:#7f97a3}
+.user-menu-panel>button{border:0;background:none;text-align:left;padding:9px 10px;font-size:11px;color:#b9ccd0;cursor:pointer;min-height:36px}
+.user-menu-panel>button:hover{background:#9fb8c310;color:#e2ece6}
+.user-menu-panel>button.danger{color:#c6a882}
+.user-menu-form{display:grid;gap:9px;padding:4px 6px}
+.user-menu-form label{display:grid;gap:5px;font-size:10px;color:#8ba0a8}
+.user-menu-form input{background:#12202a;border:1px solid #7d909733;padding:8px 9px;color:#d3e0dc;font-size:11px}
+.user-menu-form input:focus{outline:1px solid #7f9a8f80;outline-offset:1px}
+.user-menu-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}
+.user-menu-actions button{border:0;background:none;color:#9db4b8;font-size:11px;padding:8px 10px;cursor:pointer;min-height:34px}
+.user-menu-actions .primary{background:#aec2b7;color:#0d1915}
+.user-menu-actions .primary:disabled{opacity:.5}
+.user-menu-msg{margin:2px 0 0;font-size:10px;color:#9cbaa6;line-height:1.7}
+
+/* 多个字段之间留出间距，修密码标签贴住用户名输入框的问题 */
+.login-card .login-field{margin-top:14px}
+.login-card .login-field:first-of-type{margin-top:0}
+.login-card .login-field>span{display:block;margin-bottom:7px}
+.login-note+.login-field{margin-top:22px}
