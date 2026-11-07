@@ -144,3 +144,51 @@
  .app-shell.genesis-interface .studio-viewbar .analysis-switch{width:100%;display:flex}
  .app-shell.genesis-interface .studio-viewbar .analysis-switch button{flex:1;padding:9px 8px}
 }
+
+/* 序列分析：三栏（数据/最近实验 · 编辑器 · 运行与方法），信息密度对齐首页 */
+.app-shell.genesis-interface .sequence-shell{display:grid;grid-template-columns:196px minmax(0,1fr) 312px;gap:0 32px;align-items:start;border:0;padding:0;margin:0;min-width:0}
+.app-shell.genesis-interface .sequence-shell>.sequence-rail{border-right:1px solid var(--rule);padding-right:18px;min-width:0;display:grid;gap:24px;align-content:start}
+.sequence-rail h2{font:9px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.5px;color:#7f97a3;margin:0 0 10px;font-weight:400}
+.rail-facts{display:grid;gap:8px;margin:0}
+.rail-facts>div{display:flex;justify-content:space-between;gap:10px;font-size:10px;line-height:1.6}
+.rail-facts dt{color:#8197a2;margin:0;letter-spacing:0}
+.rail-facts dd{margin:0;color:#c9d6d3;font-family:Consolas,monospace;font-size:10px}
+.rail-note{font-size:9px;line-height:1.85;color:#7f97a3;margin:10px 0 0;letter-spacing:0}
+.rail-jobs{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.rail-jobs a{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-bottom:1px solid #8fa5ad1f;text-decoration:none}
+.rail-jobs a:hover strong{color:#e2ece6}
+.rail-jobs strong{font-size:10px;font-weight:400;color:#bfd2d4;transition:color .15s}
+.rail-jobs small{font:9px Consolas,monospace;color:#7f97a3;letter-spacing:0}
+.rail-jobs em{font-style:normal;font-size:9px;color:#9cbaa6}
+.sequence-main{min-width:0}
+.app-shell.genesis-interface .sequence-shell .sequence-main textarea{display:block;width:100%;height:220px;min-height:150px;resize:vertical;margin:0;padding:14px 14px;border:0;border-block:1px solid #809eac24;border-radius:0;background:#a6cfda04;color:#bad4dd;font:12px/1.85 Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;max-width:100%}
+.app-shell.genesis-interface .sequence-shell .sequence-side{position:sticky;top:14px;min-width:0}
+.side-check{display:flex;gap:9px;align-items:flex-start;font-size:10px;line-height:1.85;color:#a9bcbc;letter-spacing:0;margin:0 0 4px}
+.side-check input{margin-top:2px;accent-color:#a7c0ae;flex-shrink:0}
+.app-shell.genesis-interface .sequence-side .side-run{width:100%;margin:14px 0 16px;padding:12px 14px;font-size:12px;min-height:40px}
+.side-methods{margin:0;display:grid;gap:10px}
+.side-methods>div{display:grid;gap:3px;padding-bottom:9px;border-bottom:1px solid #8fa5ad1f}
+.side-methods dt{font-size:9px;color:#8197a2;letter-spacing:0;margin:0}
+.side-methods dd{margin:0;font-size:10px;color:#c3d2d0;line-height:1.7}
+.side-note{font-size:9.5px;line-height:1.9;color:#7f97a3;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule);letter-spacing:0}
+.side-details{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px;font-size:11px}
+@media(max-width:1180px){
+ .app-shell.genesis-interface .sequence-shell{grid-template-columns:minmax(0,1fr) 290px;gap:0 24px}
+ .app-shell.genesis-interface .sequence-shell>.sequence-rail{grid-column:1/-1;display:flex;gap:30px;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--rule);padding:0 0 12px;margin-bottom:6px}
+ .sequence-rail>section{min-width:170px;flex:1}
+}
+@media(max-width:760px){
+ .app-shell.genesis-interface .sequence-shell{grid-template-columns:minmax(0,1fr);gap:0}
+ .app-shell.genesis-interface .sequence-shell .sequence-side{position:static;margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+ .app-shell.genesis-interface .sequence-shell .sequence-main textarea{height:240px}
+}
+
+/* 覆盖全局 aside 的边框与内边距（style.css 里 aside{border-left;padding:24px}） */
+.app-shell.genesis-interface .sequence-shell .sequence-rail{border-left:0;border-right:1px solid var(--rule);padding:0 18px 0 0;margin:0}
+.app-shell.genesis-interface .sequence-shell .sequence-side{border-left:0;padding:0;margin:0}
+.app-shell.genesis-interface .sequence-shell .sequence-rail>section{margin:0}
+.rail-facts>div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:10px}
+.rail-facts dt{white-space:nowrap}
+.rail-facts dd{text-align:right;overflow-wrap:anywhere}
+.rail-jobs a{min-width:0}
+.rail-jobs small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
