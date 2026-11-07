@@ -30,7 +30,9 @@ export default function Workbench({initialMode='genome',state,setState}:{initial
   if(next===mode)return;
   setMode(next);
   // 保留输入、清掉上一种分析的结果，避免把统计结果误读成进化结果。
+  // 同时切回输入视图：否则会停在已清空的「查看结果」分支，页面一片空白。
   setState({...state,result:null,confirmed:false});
+  setTab('input');
   history.replaceState(null,'',labHash(next));
  };
  const change=(text:string)=>{patch({fasta:text,result:null,manifest:null,confirmed:false});setError('')};
@@ -48,7 +50,7 @@ export default function Workbench({initialMode='genome',state,setState}:{initial
  return <section className={`studio-page sequence-studio${tab==='result'&&hasResult?' reading-result':''}`}>
   <div className="research-heading"><div><h1>{evolution?'演化研究':'DNA 序列分析'}</h1><p>{evolution?'选择可比的同源序列，完成真实比对与无根基因树推断。':'加载参考数据或导入 FASTA，检查后运行并保存。'}</p></div><span className="evidence-label">{evolution?'模型推断 · 无 bootstrap':'实际序列计算'}</span></div>
   <div className="studio-viewbar"><div className="workspace-switch"><button className={tab==='input'?'active':''} aria-pressed={tab==='input'} onClick={()=>setTab('input')}>输入序列</button><button disabled={!hasResult} className={tab==='result'?'active':''} aria-pressed={tab==='result'} onClick={()=>setTab('result')}>查看结果</button></div><div className="analysis-switch" role="group" aria-label="分析类型"><button className={evolution?'':'active'} aria-pressed={!evolution} onClick={()=>switchMode('genome')}>统计与质量检查</button><button className={evolution?'active':''} aria-pressed={evolution} onClick={()=>switchMode('evolution')}>比对与演化</button></div></div>
-  {tab==='input'?<fieldset className="sequence-shell" disabled={!!busy}>
+  {tab==='input'||!state.result?<fieldset className="sequence-shell" disabled={!!busy}>
    <aside className="sequence-rail" aria-label="数据与最近实验">
     <section>
      <h2>输入概览</h2>

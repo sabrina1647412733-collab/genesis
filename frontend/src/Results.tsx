@@ -9,6 +9,16 @@ export function download(text:string,name:string,type='text/plain'){
  const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const metricNames:Record<string,string>={fragment_count:'模拟片段数',reference_length:'参考长度 / bp',covered_sites:'有效观测位点',coverage_fraction:'有效观测覆盖率',callable_sites:'共识 A/C/G/T 位点',evaluated_sites:'可评估真值位点',reference_unknown_sites:'参考 N 位点',read_covered_sites:'片段覆盖位点',read_coverage_fraction:'片段覆盖率',accuracy_on_called_sites:'可评估位点准确率',correct_fraction_all_sites:'全部参考位点正确占比',damage_events:'模拟损伤事件',error_events:'模拟替换事件'};
+// 后端返回的证据分类是英文枚举值，这里统一翻成中文再加到界面上（不改历史数据）
+const classificationLabel=(raw:string)=>{
+ const text=String(raw||'').toUpperCase();
+ if(text.includes('SIMULATION'))return '教学模拟 · 已知来源重建';
+ if(text.includes('REAL DATA')&&text.includes('MODEL'))return '真实参考数据 · 模型推断';
+ if(text.includes('REAL DATA'))return '真实参考数据';
+ if(text.includes('MODEL INFERENCE'))return '模型推断 · 用户提供序列';
+ if(text.includes('USER PROVIDED'))return '用户提供序列 · 来源未核验';
+ return raw||'实验记录';
+};
 const cell=(value:unknown)=>{let s=String(value);if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
 const SimulationScene=lazy(()=>import('./SimulationScene'));
 type View='tree'|'compare'|'method'|'stats'|'gc';
@@ -66,7 +76,7 @@ export default function Results({result}:{result:Result}){
  const statsView=<><div className="result-tabs" aria-label="序列统计视图">{([['gc','GC 图表'],['stats','碱基统计'],['method','方法与来源']] as const).map(([id,title])=><button aria-pressed={view===id} className={view===id?'active':''} key={id} onClick={()=>setView(id)}>{title}</button>)}</div>{view==='stats'?recordsTable:view==='method'?<><p className="result-note">{result.method} · GENESIS {result.version}</p>{sourcesBlock}{warnings}<p className="result-note">输入 SHA256：<code>{result.sha256}</code></p></>:gcBlock}</>;
 
  return <div className="result-view">
-  <header className="result-head"><div><label>{result.classification}</label><h2>实验记录 / {result.created_at.slice(0,19).replace('T',' ')} UTC</h2></div>
+  <header className="result-head"><div><label>{classificationLabel(result.classification)}</label><h2>实验记录 / {result.created_at.slice(0,19).replace('T',' ')} UTC</h2></div>
    <details className="result-download-menu" ref={exportRef} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))event.currentTarget.open=false}} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}><summary>导出实验结果</summary><div className="result-download-items"><button onClick={()=>download(JSON.stringify(result,null,2),'genesis-experiment.json','application/json')}>完整实验 JSON ↓</button><button onClick={()=>download(csv,'genesis-statistics.csv','text/csv')}>统计 CSV ↓</button>{e&&<><button onClick={()=>download(e.newick,'genesis-tree.nwk')}>Newick ↓</button><button onClick={()=>download(e.aligned_fasta,'genesis-alignment.fasta')}>比对 FASTA ↓</button><button onClick={()=>download('\uFEFF'+[['',...e.names].map(cell).join(','),...e.matrix.map((row,i)=>[cell(e.names[i]),...row].join(','))].join('\n'),'genesis-distance.csv','text/csv')}>距离 CSV ↓</button></>}</div></details>
   </header>
   {result.simulation&&<>
