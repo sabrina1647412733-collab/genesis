@@ -91,7 +91,7 @@ export default function Workbench({initialMode='genome',state,setState}:{initial
     <p className="side-note">{evolution?'算法不能自动证明同源性。单基因树不等于完整物种树；无外群时不推断演化方向，未做 bootstrap。':'GC 分母只计 A/C/G/T，N 单独统计；碱基组成不能证明来源或测序质量。'}</p>
     <details className="side-details"><summary>已保存序列与归档项目</summary><ProjectPicker value={activeProject?.id||''} onChange={project=>patch({project})}/><SequenceLibrary onLoad={change}/></details>
    </aside>
-  </fieldset>:state.result&&<div className="scientific-stage research-primary"><Results result={state.result}/></div>}
+  </fieldset>:state.result&&<div className="scientific-stage research-primary"><div className="result-edit-entry"><button onClick={()=>setTab('input')}>← 修改输入与参数</button></div><Results result={state.result}/></div>}
   {busy&&<p role="status" className="task-status">{busy}</p>}{error&&<div role="alert" className="error"><strong>此次操作未完成</strong><p>{error}</p></div>}
  </section>;
 }

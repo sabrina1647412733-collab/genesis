@@ -14,7 +14,9 @@ export default function ResearchWorkspace({navigate}:{navigate:(index:number)=>v
  const[recent,setRecent]=useState<RecentJob[]|null>(null),[counts,setCounts]=useState<ResearchProject['job_counts']>(undefined),[historyError,setHistoryError]=useState('');
  const[manual,setManual]=useState(false),[speciesId,setSpeciesId]=useState(''),[title,setTitle]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const[form,setForm]=useState({common_name:'',scientific_name:'',evolutionary_period:'',taxonomy:'',notes:''});
- useEffect(()=>{Promise.all([api('/api/projects'),api('/api/species?non_avian=true&limit=200')]).then(([p,s])=>{setProjects(p);setSpecies(s);if(s.length)setSpeciesId(s[0].id)}).catch(e=>setError(e.message))},[]);
+ useEffect(()=>{Promise.all([api('/api/projects'),api('/api/species?non_avian=true&limit=200')]).then(([p,s])=>{setProjects(p);setSpecies(s)}).catch(e=>setError(e.message))},[]);
+ // 新建项目时默认沿用「当前研究对象」；没有当前项目就不预选，逼用户明确选择，避免误绑第一条。
+ useEffect(()=>{if(drawer==='create')setSpeciesId(project?.species_id||'')},[drawer,project?.id]);
  useEffect(()=>{setRecent(null);setCounts(undefined);setHistoryError('');if(!project)return;const controller=new AbortController();Promise.all([api('/api/jobs?limit=5&project_id='+project.id,{signal:controller.signal}),api('/api/projects/'+project.id,{signal:controller.signal})]).then(([jobs,detail])=>{setRecent(jobs);setCounts(detail.job_counts)}).catch(e=>{if(!controller.signal.aborted)setHistoryError(e.message)});return()=>controller.abort()},[project?.id]);
  async function create(){
   setBusy(true);setError('');

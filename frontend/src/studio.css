@@ -235,3 +235,8 @@
 .app-shell.genesis-interface .exhibit-studio .archive-facts dd{min-height:2.8em}
 .app-shell.genesis-interface .exhibit-studio .archive-exhibition{min-height:440px}
 .app-shell.genesis-interface .archive-detail-head h2{min-height:1.2em}
+
+/* 结果页顶部：返回修改输入的入口，避免跑完后要回输入得翻找 tab */
+.result-edit-entry{margin:0 0 14px}
+.result-edit-entry button{border:0;background:none;color:#9db8be;font-size:11px;padding:7px 2px;cursor:pointer;min-height:32px;letter-spacing:.2px}
+.result-edit-entry button:hover{color:#d6e5dd}
