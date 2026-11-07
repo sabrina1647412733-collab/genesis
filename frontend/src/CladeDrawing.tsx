@@ -22,7 +22,7 @@ export default function CladeDrawing({clade='兽脚类'}:{clade?:string|null}){
    <path d="M66 247 Q155 235 199 212 Q246 197 292 205M184 244L177 268L170 288M238 244L246 267L243 289M273 241L291 266L286 286"/>
    {Array.from({length:22},(_,i)=><path key={'v'+i} d={`M${94+i*8} ${240-Math.sin(i/22*Math.PI)*30}l-2 -6m2 6l2 5`}/>)}
   </g>
-  <text x="36" y="48" fill="#a8bfbe" fontSize="10" fontFamily="monospace" letterSpacing="2">CLADE / OUTLINE STUDY</text>
+  <text x="36" y="48" fill="#a8bfbe" fontSize="10" fontFamily="monospace" letterSpacing="2">类群轮廓示意</text>
   <text x="36" y="325" fill="#829ba5" fontSize="10">{clade||'恐龙'} · 原创类群示意，非标本复原</text>
  </svg><figcaption><span>暂无可用图源</span><span>类群示意 · 不用于种级鉴定</span></figcaption></figure>;
 }

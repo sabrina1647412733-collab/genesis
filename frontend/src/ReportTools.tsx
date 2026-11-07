@@ -20,7 +20,7 @@ export default function ReportTools({result,onSaved}:{result:Result;onSaved:()=>
     ...e.matrix.map((r,i)=>`| ${escape(e.names[i])} | ${r.map(v=>v.toFixed(6)).join(' | ')} |`),'',
     '### Newick（无根；保留原始枝长）','', '```text',e.newick.trim(),'```','',
     '基因树不等于完整物种树；未进行 bootstrap 支持度评估；无外群时不推断确定演化方向；树图支持枝长与拓扑两种显示，以图内标注为准；Newick 保留准确枝长。']:[]),'',
-   ...(result.simulation?['## SIMULATION / 简化教学重建','',result.simulation.algorithm,result.simulation.limitations,'',
+   ...(result.simulation?['## 教学模拟 / 简化教学重建','',result.simulation.algorithm,result.simulation.limitations,'',
     ...Object.entries(result.simulation.metrics).map(([k,v])=>`- ${k}: ${v===null?'不适用':v}`),'']:[]),
    '### 保存的任务参数','', '```json',JSON.stringify(job?.parameters??{},null,2),'```','',
    '### 保存的软件版本','', '```json',JSON.stringify(job?.software_versions??{genesis:result.version},null,2),'```','',
@@ -30,5 +30,5 @@ export default function ReportTools({result,onSaved}:{result:Result;onSaved:()=>
   if(save&&result.job_id){const body=new FormData();body.append('file',blob,'genesis-research-report.md');await api(`/api/jobs/${result.job_id}/artifacts`,{method:'POST',body});setStatus('方法、参数与真实结果已保存为研究报告。');onSaved()}
   else{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='genesis-research-report.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus('研究报告已生成。')}
  }catch(e){setStatus((e as Error).message)}finally{setBusy(false)}}
- return <div className="report-tools"><div><label>REPRODUCIBLE REPORT</label><p>汇集本次输入、数据来源、方法、参数与实际结果。</p></div><div className="actions"><button disabled={busy} onClick={()=>report(false)}>导出研究报告 ↓</button>{result.job_id&&<button disabled={busy} onClick={()=>report(true)}>{busy?'正在生成…':'报告存入研究档案'}</button>}</div>{status&&<p role="status">{status}</p>}</div>
+ return <div className="report-tools"><div><label>可复现研究报告</label><p>汇集本次输入、数据来源、方法、参数与实际结果。</p></div><div className="actions"><button disabled={busy} onClick={()=>report(false)}>导出研究报告 ↓</button>{result.job_id&&<button disabled={busy} onClick={()=>report(true)}>{busy?'正在生成…':'报告存入研究档案'}</button>}</div>{status&&<p role="status">{status}</p>}</div>
 }

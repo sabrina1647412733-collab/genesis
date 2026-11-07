@@ -192,3 +192,25 @@
 .rail-facts dd{text-align:right;overflow-wrap:anywhere}
 .rail-jobs a{min-width:0}
 .rail-jobs small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 去框：分析类型改为下划线标签，与「输入序列 / 查看结果」同一套视觉 */
+.app-shell.genesis-interface .studio-viewbar .analysis-switch{border:0;background:none;gap:22px;display:flex;align-items:stretch;min-height:49px}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button{border:0;border-bottom:1px solid transparent;background:none;padding:15px 0;font-size:11px;color:#8aa4b1;min-height:34px}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button+button{border-left:0}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button:hover{background:none;color:#d6e3dd}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button.active{background:none;border-bottom-color:#b2cdbf;color:#d5e5dc}
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button:focus-visible{outline:1px solid #9bb8aa80;outline-offset:2px}
+
+/* 去框：编辑器只留底色，不要上下边框 */
+.app-shell.genesis-interface .sequence-shell .sequence-main textarea{border:0;background:#0c151c99;box-shadow:none;outline:0}
+.app-shell.genesis-interface .sequence-shell .sequence-main textarea:focus{outline:1px solid #7f9a8f66;outline-offset:-1px}
+
+/* 去框：左栏与右栏不要分隔线和逐行边框 */
+.app-shell.genesis-interface .sequence-shell>.sequence-rail{border-right:0;padding-right:14px}
+.rail-jobs a{border-bottom:0;padding:7px 6px;margin:0 -6px;border-radius:2px}
+.rail-jobs a:hover{background:#9fb8c30f}
+.rail-jobs a+a{margin-top:1px}
+.side-methods>div{border-bottom:0;padding-bottom:0}
+.side-methods{gap:13px}
+.side-note{border-top:0;padding-top:0;margin-top:16px}
+.side-details{border-top:0;padding-top:0;margin-top:18px}
