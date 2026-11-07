@@ -1,5 +1,5 @@
 import {useRef,useState,type ReactNode,type RefObject} from 'react';
-import {api} from './ResearchArchive';
+import {api} from './api';
 import type {Result} from './types';
 export default function Figure({title,caption,filename,result,onSaved,controls,children}:{title:string;caption:string;filename:string;result:Result;onSaved:()=>void;controls?:ReactNode;children:(ref:RefObject<SVGSVGElement|null>)=>ReactNode}){
  const ref=useRef<SVGSVGElement>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');

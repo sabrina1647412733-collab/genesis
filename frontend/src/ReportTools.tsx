@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {Result} from './types';
-import {api} from './ResearchArchive';
+import {api} from './api';
 const escape=(s:unknown)=>String(s??'—').replaceAll('|','\\|').replaceAll('\n',' ');
 export default function ReportTools({result,onSaved}:{result:Result;onSaved:()=>void}){
  const[busy,setBusy]=useState(false),[status,setStatus]=useState('');

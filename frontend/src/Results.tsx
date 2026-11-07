@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {GeneTree,GcChart,DistanceChart,ConsensusChart} from './ScientificCharts';
 import ReportTools from './ReportTools';
-import {SavedFiles} from './ResearchArchive';
+import SavedFiles from './SavedFiles';
 import type {Result} from './types';
 import './results.css';
 

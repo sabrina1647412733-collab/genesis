@@ -214,3 +214,24 @@
 .side-methods{gap:13px}
 .side-note{border-top:0;padding-top:0;margin-top:16px}
 .side-details{border-top:0;padding-top:0;margin-top:18px}
+
+/* 按需加载的占位：保持高度，避免布局跳动 */
+.page-loading{min-height:44vh;display:grid;place-items:center;color:#7f97a3;font:12px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.4px}
+
+/* 触摸目标：正文里的小号文字按钮/链接补足可点高度（WCAG 2.5.8 的 24px 下限之上留余量） */
+.app-shell.genesis-interface .archive-page-controls button,
+.app-shell.genesis-interface .exhibit-directory-line button,
+.app-shell.genesis-interface .archive-reset,
+.app-shell.genesis-interface .journal-toolbar button,
+.app-shell.genesis-interface .rail-jobs a,
+.app-shell.genesis-interface .artifact-link,
+.app-shell.genesis-interface .observatory-source,
+.app-shell.genesis-interface .exhibit-clade-strip button{min-height:32px;display:inline-flex;align-items:center;padding-block:6px}
+.app-shell.genesis-interface .exhibit-clade-strip button{padding-inline:4px}
+.app-shell.genesis-interface .rail-jobs a{display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+
+/* 布局稳定：切换档案时字段区不因文本长度抖动 */
+.app-shell.genesis-interface .archive-facts dd,
+.app-shell.genesis-interface .exhibit-studio .archive-facts dd{min-height:2.8em}
+.app-shell.genesis-interface .exhibit-studio .archive-exhibition{min-height:440px}
+.app-shell.genesis-interface .archive-detail-head h2{min-height:1.2em}

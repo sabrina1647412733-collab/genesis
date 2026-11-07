@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import Results from './Results';
-import {api,ProjectPicker} from './ResearchArchive';
+import {api} from './api';
+import ProjectPicker from './ProjectPicker';
 import type {Result} from './types';
 import './results.css';
 import ComparisonLab from './ComparisonLab';

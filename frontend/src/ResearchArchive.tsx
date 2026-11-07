@@ -4,23 +4,10 @@ import type {Result} from './types';
 import {api} from './api';
 import {useResearch} from './ResearchContext';
 import ComparisonHistory from './ComparisonHistory';
-export {api} from './api';
-export type Project={id:string;title:string};
-export type Job={id:string;algorithm:string;status:string;created_at:string;error:string|null;project_id:string|null;comparison_id?:string|null};
-export function ProjectPicker({value,onChange}:{value:string;onChange:(id:string)=>void}){
- const{activate}=useResearch();
- const[projects,setProjects]=useState<Project[]>([]),[title,setTitle]=useState(''),[error,setError]=useState('');
- const load=()=>api('/api/projects').then(setProjects).catch(e=>setError(e.message));useEffect(()=>{load()},[]);
- async function create(){try{const p=await api('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,description:'GENESIS 研究项目'})});setTitle('');await load();onChange(p.id);await activate(p.id);setError('')}catch(e){setError((e as Error).message)}}
- return <div className="project-picker"><label>关联研究项目 <select aria-label="研究项目" value={value} onChange={e=>{onChange(e.target.value);void activate(e.target.value)}}><option value="">未分组</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label><input aria-label="新研究项目名称" value={title} onChange={e=>setTitle(e.target.value)} placeholder="新研究项目名称" maxLength={200}/><button disabled={!title.trim()} onClick={create}>创建项目</button>{error&&<p className="amber">{error}</p>}</div>
-}
-export function SavedFiles({jobId}:{jobId:string}){
- const[files,setFiles]=useState<{id:string;filename:string;kind:string;byte_size:number}[]>([]),[error,setError]=useState(''),[packing,setPacking]=useState(false),[revision,setRevision]=useState(0);
- useEffect(()=>{api('/api/artifacts?job_id='+jobId).then(setFiles).catch(e=>setError(e.message))},[jobId,revision]);
- async function pack(){setPacking(true);setError('');try{await api(`/api/jobs/${jobId}/bundle`,{method:'POST'});setRevision(n=>n+1)}catch(e){setError((e as Error).message)}finally{setPacking(false)}}
- async function upload(f:File){try{const body=new FormData();body.append('file',f);await api(`/api/jobs/${jobId}/artifacts`,{method:'POST',body});setRevision(n=>n+1);setError('')}catch(e){setError((e as Error).message)}}
- return <div className="panel"><label>已保存的成果文件</label><div className="panel-title"><h2>实验成果文件</h2><button disabled={packing} onClick={pack}>{packing?'正在校验并打包…':'生成完整实验归档 ZIP'}</button></div><p className="input-help">含原始 FASTA、结果、图表及哈希清单；生成后保留在此任务档案。</p><div className="actions">{files.map(f=><a className="artifact-link" key={f.id} href={`/api/artifacts/${f.id}/download`}>{f.filename} ↓ <small>{f.byte_size.toLocaleString()} B</small></a>)}</div><label>附加图表或报告（PNG / CSV / JSON / Markdown，≤5 MB）<input aria-label="保存研究成果文件" type="file" accept=".png,.csv,.json,.md" onChange={e=>{const f=e.target.files?.[0];if(f){if(f.size>5000000)setError('文件不能超过 5 MB');else void upload(f)}e.target.value=''}}/></label>{error&&<p role="alert" className="amber">{error}</p>}</div>
-}
+import ProjectPicker from './ProjectPicker';
+import SavedFiles from './SavedFiles';
+import type {Project,Job} from './researchTypes';
+export type {Project,Job} from './researchTypes';
 const ALGORITHM_LABEL:Record<string,string>={statistics:'序列统计',evolution:'比对与演化',reconstruction:'模拟重建'};
 const STATUS_LABEL:Record<string,string>={pending:'等待运行',running:'运行中',completed:'已完成',failed:'失败',interrupted:'已中断'};
 type OpenedJob={id:string;project_id:string|null;parameters:Record<string,unknown>;artifacts:{id:string;filename:string;byte_size:number;kind:string}[]};

@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {api} from './ResearchArchive';
+import {api} from './api';
 type Sequence={id:string;label:string;gene_name:string|null;accession:string|null;accession_version:number|null;sequence_length:number;evidence_type:string};
 export default function SequenceLibrary({onLoad}:{onLoad:(text:string)=>void}){
  const[rows,setRows]=useState<Sequence[]>([]),[q,setQ]=useState(''),[gene,setGene]=useState(''),[error,setError]=useState(''),[revision,setRevision]=useState(0);

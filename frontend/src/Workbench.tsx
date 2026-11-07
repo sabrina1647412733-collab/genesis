@@ -1,7 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import Results from './Results';
 import {sequencePreview} from './sequencePreview';
-import {api,ProjectPicker} from './ResearchArchive';
+import {api} from './api';
+import ProjectPicker from './ProjectPicker';
 import SequenceLibrary from './SequenceLibrary';
 import type {Manifest,Result} from './types';
 import './results.css';
