@@ -1,10 +1,48 @@
 import {useEffect,useId,useRef,useState} from 'react';
-import media from './data/species-media.json';
+import verified from './data/species-media.json';
+import gbif from './data/dinosaur-photos.json';
 import CladeDrawing from './CladeDrawing';
-export const hasSpeciesPhoto=(name:string)=>media.some(entry=>entry.species===name);
+
+type Photo = {
+  src: string; width: number; height: number; caption: string; kind: string;
+  author: string; license: string; licenseUrl?: string; source: string; disclaimer?: string;
+};
+
+// 两个来源：手工核验的博物馆照片（优先）→ GBIF 记录里的标本影像（CC0/CC BY）
+const gbifPhotos = (gbif as { photos: Record<string, any> }).photos || {};
+
+function lookup(scientificName: string): Photo | null {
+  const curated = verified.find((entry: any) => entry.species === scientificName);
+  if (curated) {
+    return {
+      src: curated.src, width: curated.width, height: curated.height,
+      caption: curated.caption, kind: curated.kind,
+      author: curated.author, license: curated.license, licenseUrl: curated.licenseUrl,
+      source: curated.source,
+      disclaimer: '卡片使用缩略图、裁切及轻度去饱和；大图保留完整画面。图片按原授权提供，不作为 DNA、测序或种级鉴定证据。',
+    };
+  }
+  // 先精确匹配学名，再退到「属名相同」的条目
+  const exact = gbifPhotos[scientificName];
+  const genus = scientificName.split(' ')[0];
+  const found = exact || Object.entries(gbifPhotos).find(([k]) => k.split(' ')[0] === genus)?.[1];
+  if (!found) return null;
+  return {
+    src: found.file, width: found.width, height: found.height,
+    caption: `${scientificName} 标本影像（来源：GBIF 记录）`,
+    kind: '标本影像',
+    author: found.author || '未署名',
+    license: found.license,
+    licenseUrl: 'https://creativecommons.org/',
+    source: found.source,
+    disclaimer: '该图为标本或馆藏影像，来源与授权来自 GBIF 记录，不是物种复原图，也不作为 DNA 或种级鉴定证据。',
+  };
+}
+
+export const hasSpeciesPhoto = (name: string) => lookup(name) !== null;
 
 export default function SpeciesPhoto({scientificName,compact=false,clade}:{scientificName:string;compact?:boolean;clade?:string|null}){
- const item=media.find(entry=>entry.species===scientificName);
+ const item = lookup(scientificName);
  const [open,setOpen]=useState(false),[failed,setFailed]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null),title=useId();
  useEffect(()=>{setFailed(false);setOpen(false)},[scientificName]);
@@ -19,7 +57,7 @@ export default function SpeciesPhoto({scientificName,compact=false,clade}:{scien
    <figcaption><span>{item.author} · {item.license}</span><button onClick={()=>setOpen(true)} aria-label={`查看${scientificName}图片署名与授权`}>图片来源 ↗</button></figcaption>
   </figure>
   <dialog className="photo-dialog" ref={dialog} aria-labelledby={title} onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)}>
-   {open&&<><header><div><label>博物馆影像与图源</label><h2 id={title}>{scientificName}</h2></div><button autoFocus onClick={()=>setOpen(false)} aria-label="关闭图片大图">关闭 ×</button></header><div className="photo-full"><img src={item.src} alt={item.caption} width={item.width} height={item.height}/></div><p>{item.caption}</p><div className="photo-attribution"><span>摄影／版权：{item.author}</span><a href={item.source} target="_blank" rel="noreferrer">Wikimedia 原始图片说明 ↗</a><a href={item.licenseUrl} target="_blank" rel="noreferrer">{item.license} 授权 ↗</a></div><p className="photo-disclaimer">卡片使用缩略图、裁切及轻度去饱和；大图保留完整画面。图片按原授权提供，不作为 DNA、测序或种级鉴定证据。</p></>}
+   {open&&<><header><div><label>博物馆与标本影像</label><h2 id={title}>{scientificName}</h2></div><button autoFocus onClick={()=>setOpen(false)} aria-label="关闭图片大图">关闭 ×</button></header><div className="photo-full"><img src={item.src} alt={item.caption} width={item.width} height={item.height}/></div><p>{item.caption}</p><div className="photo-attribution"><span>摄影／版权：{item.author}</span><a href={item.source} target="_blank" rel="noreferrer">原始图片来源 ↗</a>{item.licenseUrl&&<a href={item.licenseUrl} target="_blank" rel="noreferrer">{item.license} 授权 ↗</a>}</div><p className="photo-disclaimer">{item.disclaimer}</p></>}
   </dialog>
  </>;
 }

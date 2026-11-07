@@ -1,0 +1,103 @@
+{
+  "generated_at": "2026-11-07",
+  "photos": {
+    "Plateosaurus": {
+      "file": "/media/dinos/plateosaurus.jpg",
+      "width": 900,
+      "height": 600,
+      "bytes": 76963,
+      "sha256": "1e474f4c4bb41826d6df9e051986ab98776649633fdc383223d723b818676ff1",
+      "author": "Vanessa R. Rhue",
+      "license": "CC0 1.0",
+      "source": "http://collections.peabody.yale.edu/search/Record/YPM-VP-000270",
+      "publisher": "",
+      "retrieved_at": "2026-11-07",
+      "gbif_key": 3239102,
+      "note": "来自 GBIF 记录的物种图片；用途为课程展示，正式引用请核对原始出处与授权。"
+    },
+    "Torosaurus latus": {
+      "file": "/media/dinos/torosaurus.jpg",
+      "width": 900,
+      "height": 604,
+      "bytes": 58971,
+      "sha256": "21b0ef6ac41e9b5852735454b2e04a1082e3b30d5647ac9240c4b272ce08439f",
+      "author": "Unknown Photographer",
+      "license": "CC0 1.0",
+      "source": "http://collections.peabody.yale.edu/search/Record/YPM-VP-001831",
+      "publisher": "",
+      "retrieved_at": "2026-11-07",
+      "gbif_key": 4965811,
+      "note": "来自 GBIF 记录的物种图片；用途为课程展示，正式引用请核对原始出处与授权。"
+    },
+    "Protoceratops andrewsi": {
+      "file": "/media/dinos/protoceratops.jpg",
+      "width": 900,
+      "height": 600,
+      "bytes": 68983,
+      "sha256": "6daea14dc5b99e399500e88103a10bac07dc480aef91e566bf14f1dc3ec8ec58",
+      "author": "Vanessa R. Rhue",
+      "license": "CC0 1.0",
+      "source": "http://collections.peabody.yale.edu/search/Record/YPM-VP-001819",
+      "publisher": "",
+      "retrieved_at": "2026-11-07",
+      "gbif_key": 4823256,
+      "note": "来自 GBIF 记录的物种图片；用途为课程展示，正式引用请核对原始出处与授权。"
+    },
+    "Allosaurus fragilis": {
+      "file": "/media/dinos/allosaurus.jpg",
+      "width": 900,
+      "height": 600,
+      "bytes": 55153,
+      "sha256": "87332ee7d74eb06bf14417b4a16bd13ad8d5831d57592323b0eeb5fe8950c32b",
+      "author": "Vanessa R. Rhue",
+      "license": "CC0 1.0",
+      "source": "http://collections.peabody.yale.edu/search/Record/YPM-VPPU-014554",
+      "publisher": "",
+      "retrieved_at": "2026-11-07",
+      "gbif_key": 4822588,
+      "note": "来自 GBIF 记录的物种图片；用途为课程展示，正式引用请核对原始出处与授权。"
+    },
+    "Ceratosaurus nasicornis": {
+      "file": "/media/dinos/ceratosaurus.jpg",
+      "width": 900,
+      "height": 429,
+      "bytes": 135341,
+      "sha256": "147ad0ca2f3c63eb24ea48968594c8ae19b8ce2fb952a7c98d1fc6db30da305f",
+      "author": "Michael Brett-Surman",
+      "license": "CC0 1.0",
+      "source": "https://collections.nmnh.si.edu/media/?i=10881370&h=2000",
+      "publisher": "Smithsonian Institution, NMNH, Paleobiology",
+      "retrieved_at": "2026-11-07",
+      "gbif_key": 4966184,
+      "note": "来自 GBIF 记录的物种图片；用途为课程展示，正式引用请核对原始出处与授权。"
+    },
+    "Archaeopteryx": {
+      "file": "/media/dinos/archaeopteryx.jpg",
+      "width": 700,
+      "height": 727,
+      "bytes": 60856,
+      "sha256": "f871c9549153ff1b058ffc46cf6738850090dd1a40844cecf4a2e41e220de911",
+      "author": "Division of Vertebrate Paleontology, Yale Peabody Museum",
+      "license": "CC0 1.0",
+      "source": "http://collections.peabody.yale.edu/search/Record/YPM-VP-009807",
+      "publisher": "",
+      "retrieved_at": "2026-11-07",
+      "gbif_key": 8276153,
+      "note": "来自 GBIF 记录的物种图片；用途为课程展示，正式引用请核对原始出处与授权。"
+    },
+    "Prosaurolophus": {
+      "file": "/media/dinos/prosaurolophus.jpg",
+      "width": 900,
+      "height": 479,
+      "bytes": 78848,
+      "sha256": "d7d4edd5f71891d68008d6175ee2709bd68182c648fd4aba2b0d09973f364bed",
+      "author": "Michael Brett-Surman",
+      "license": "CC0 1.0",
+      "source": "https://collections.nmnh.si.edu/media/?i=11036813&h=2000",
+      "publisher": "Smithsonian Institution, NMNH, Paleobiology",
+      "retrieved_at": "2026-11-07",
+      "gbif_key": 4823300,
+      "note": "来自 GBIF 记录的物种图片；用途为课程展示，正式引用请核对原始出处与授权。"
+    }
+  }
+}
