@@ -27,7 +27,8 @@
 对 1,548 个比对列进行 200 次有放回重抽样，每次重建 NJ 树，统计每个二分划（bipartition）在重抽样树中出现的频率，作为该分支的支持率。需要说明的是，该做法只评估比对列抽样带来的不确定性，不评估比对本身（如比对参数选择）的不确定性。
 
 ### 2.6 分析平台与可复现性
-GENESIS 采用 React 19 + TypeScript 构建前端、FastAPI + SQLAlchemy + Biopython 构建后端，序列比对调用本地 MAFFT 7.526。每次分析保存输入哈希、参数、软件版本与结果文件，结果可导出为 CSV、Newick、比对 FASTA 与完整 JSON，保证同一输入可重复得到同一输出。
+GENESIS 采用 React 19 + TypeScript 构建前端、FastAPI + SQLAlchemy + Biopython 构建后端，平台已部署于 http://47.114.60.34:8000（阿里云 ECS，Windows Server 2022，单端口同时提供 API 与页面），可在浏览器直接访问。
+序列比对调用本地 MAFFT 7.526。每次分析保存输入哈希、参数、软件版本与结果文件，结果可导出为 CSV、Newick、比对 FASTA 与完整 JSON，保证同一输入可重复得到同一输出。
 
 ## 3 结果
 
@@ -45,12 +46,6 @@ NJ 树（图 1）将五条序列分为三个分支：鸡与绿头鸭聚为一簇
 
 ### 3.5 平台界面与操作流程
 GENESIS 的界面围绕「输入—校验—运行—归档」四个环节设计。序列分析页（图 4）左侧为输入概览与最近实验，中部为 FASTA 编辑区与碱基条带预览，右侧为运行参数、输入限制与科学边界说明；运行完成后进入结果页（图 5），展示比对长度、有效位点、保守/变异位点、bootstrap 支持度及可导出的系统发育树；研究成果页（图 6）按时间列出全部实验记录，任一历史结果均可重新打开。界面所显示的数值全部来自后端实际计算，前端不做模拟或近似。
-
-![图4 GENESIS 序列分析界面](fig4_ui_sequence.png)
-
-![图5 演化分析结果页](fig5_ui_evolution.png)
-
-![图6 研究成果归档页](fig6_ui_results.png)
 
 ## 4 讨论
 
@@ -73,6 +68,17 @@ GENESIS 的界面围绕「输入—校验—运行—归档」四个环节设计
 4. Prum R O, Berv J S, Dornburg A, et al. A comprehensive phylogeny of birds (Aves) using targeted next-generation DNA sequencing[J]. Nature, 2015, 526(7574): 569–573.
 5. Saitou N, Nei M. The neighbor-joining method: a new method for reconstructing phylogenetic trees[J]. Molecular Biology and Evolution, 1987, 4(4): 406–425.
 6. Tamura K, Stecher G, Kumar S. MEGA11: Molecular Evolutionary Genetics Analysis version 11[J]. Molecular Biology and Evolution, 2021, 38(7): 3022–3027.
+
+## 附录 C　网站使用说明
+
+网站地址：http://47.114.60.34:8000
+
+1. 浏览器打开上述地址，使用课程提供的访问密码登录（首次可注册账号，第一个账号为管理员）。
+2. 序列分析 → 加载鸟类 COX1 → 勾选确认 → 运行序列统计；切换到「比对与演化」运行 MAFFT / p-distance / NJ。
+3. 恐龙档案馆：按类群浏览 99 条档案，可切换标本影像 / 类群线稿 / 3D 骨架。
+4. 虚拟重建：教学模拟，不代表真实恐龙 DNA。
+5. 研究成果：查看历史实验，导出 CSV / Newick / 比对 FASTA / JSON。
+6. 统计分析：上传 CSV，可做 Table 1、组间比较、FDR、逻辑回归、生存分析与 ROC。
 
 ## 附录 A　复现步骤
 1. 加载「鸟类 COX1」数据集
