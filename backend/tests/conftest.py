@@ -28,3 +28,14 @@ def migrated_postgres():
     from app.seed import seed
     command.upgrade(Config(str(ROOT/'backend/alembic.ini')),'head')
     with SessionLocal() as db:seed(db)
+
+@pytest.fixture(autouse=True)
+def isolate_accounts():
+    """每个测试结束后清空 users，避免账号让鉴权中间件影响其它测试文件的写操作。"""
+    yield
+    from sqlalchemy import delete
+    from app.db import SessionLocal
+    from app import models as m
+    with SessionLocal() as db:
+        db.execute(delete(m.User))
+        db.commit()

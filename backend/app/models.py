@@ -185,3 +185,15 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("username ~ '^[a-z0-9_]{3,40}$'", name='ck_user_username'),
     )
+
+class StatDataset(Base):
+    """统计模块的数据集：原始 CSV 的哈希 + 解析后的列信息与行数据。"""
+    __tablename__ = 'stat_datasets'
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(120))
+    filename: Mapped[str] = mapped_column(String(200))
+    sha256: Mapped[str] = mapped_column(String(64))
+    n_rows: Mapped[int] = mapped_column(Integer)
+    columns: Mapped[list] = mapped_column(JSONB)
+    rows: Mapped[list] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

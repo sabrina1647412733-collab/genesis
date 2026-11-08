@@ -1,0 +1,51 @@
+.stats-page{padding-bottom:60px}
+.stats-shell{display:grid;grid-template-columns:230px minmax(0,1fr) 240px;gap:0 30px;align-items:start}
+.stats-rail{border-right:1px solid var(--rule);padding-right:16px;min-width:0}
+.stats-rail h2{font:9px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.5px;color:#7f97a3;margin:0 0 10px;font-weight:400}
+.stats-upload{display:grid;gap:10px;margin-bottom:18px}
+.stats-upload label{display:grid;gap:5px;font-size:10px;color:#8ba0a8}
+.stats-upload input{background:#12202a;border:1px solid #7d909733;padding:8px 9px;color:#d3e0dc;font-size:11px;width:100%}
+.stats-hint{font-size:9.5px;line-height:1.85;color:#7f97a3;margin:0}
+.stats-datasets{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.stats-datasets button{width:100%;text-align:left;border:0;background:none;padding:8px 7px;cursor:pointer;display:grid;gap:2px}
+.stats-datasets button:hover{background:#9fb8c30f}
+.stats-datasets button.active{background:#9fb8c31a}
+.stats-datasets strong{font-size:11px;color:#c6d6d3;font-weight:400}
+.stats-datasets small{font:9px Consolas,monospace;color:#7f97a3}
+.stats-main{min-width:0}
+.stats-methods{display:flex;gap:22px;border-bottom:1px solid var(--rule);min-height:44px;overflow:auto}
+.stats-methods button{border:0;border-bottom:1px solid transparent;background:none;padding:12px 0;font-size:11px;color:#8aa4b1;cursor:pointer;white-space:nowrap}
+.stats-methods button.active{border-bottom-color:#b2cdbf;color:#d5e5dc}
+.stats-note{font-size:11px;line-height:1.9;color:#8ba0a8;margin:14px 0 18px;max-width:70ch}
+.stats-form{display:grid;gap:14px;max-width:560px}
+.stats-form label{display:grid;gap:6px;font-size:10px;color:#8ba0a8}
+.stats-form select{background:#12202a;border:1px solid #7d909733;color:#d3e0dc;font-size:12px;padding:9px 10px;min-height:38px}
+.stats-form select[multiple]{min-height:140px}
+.stats-runbar{display:flex;align-items:center;gap:18px;margin:22px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
+.stats-runbar .primary{padding:11px 22px;font-size:12px}
+.stats-meta{font:9px Consolas,monospace;color:#6f8894}
+.stats-side{border-left:1px solid var(--rule);padding-left:16px;min-width:0}
+.stats-side h2{font:9px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.5px;color:#7f97a3;margin:0 0 10px;font-weight:400}
+.stats-side ul{margin:0 0 20px;padding-left:14px}
+.stats-side li{font-size:10px;line-height:1.9;color:#93a8ae;margin-bottom:6px}
+.stats-empty{padding:36px 0;color:#8ba0a8;font-size:12px;line-height:2}
+.stats-result{margin-top:30px;padding-top:22px;border-top:1px solid var(--rule)}
+.stats-result header h2{font-size:18px;font-weight:400;margin:0 0 6px;color:#dbe7e3}
+.stats-result header p{font-size:11px;color:#8ba0a8;margin:0 0 18px}
+.stats-table{width:100%;border-collapse:collapse;font-size:11px}
+.stats-table th,.stats-table td{text-align:left;padding:9px 8px;border-bottom:1px solid #8caebe1b}
+.stats-table th{color:#91adbb;font-weight:400;white-space:nowrap}
+.stats-table td{color:#c3d2d0}
+.stats-kpis{display:flex;gap:34px;flex-wrap:wrap;margin:16px 0 20px}
+.stats-kpis>div{display:grid;gap:6px;font-size:10px;color:#8ba0a8;min-width:120px}
+.stats-kpis strong{font:500 22px Rajdhani,'Segoe UI',sans-serif;color:#dbe7e3}
+.stats-chart{width:100%;max-width:860px;height:auto;margin:6px 0 18px}
+.stats-foot{font-size:10.5px;line-height:1.95;color:#7f97a3;margin:16px 0 0;max-width:80ch}
+@media(max-width:1180px){.stats-shell{grid-template-columns:minmax(0,1fr) 220px}.stats-rail{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--rule);padding:0 0 12px;display:flex;gap:26px;flex-wrap:wrap}.stats-rail>h2{display:none}}
+@media(max-width:760px){.stats-shell{grid-template-columns:minmax(0,1fr)}.stats-side{border-left:0;border-top:1px solid var(--rule);padding:16px 0 0;margin-top:18px}}
+.stats-checks{border:0;padding:0;margin:0;display:grid;gap:2px}
+.stats-checks legend{font-size:10px;color:#8ba0a8;margin-bottom:6px;padding:0}
+.stats-checks label{display:flex;align-items:center;gap:8px;font-size:11px;color:#c3d2d0;padding:7px 8px;cursor:pointer;min-height:34px}
+.stats-checks label:hover{background:#9fb8c30f}
+.stats-checks input{accent-color:#a7c0ae}
+.stats-checks em{font-style:normal;font-size:9px;color:#7f97a3;margin-left:auto}

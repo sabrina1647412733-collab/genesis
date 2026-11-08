@@ -1,0 +1,209 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {api} from './api';
+import './stats.css';
+
+type Column={name:string;type:'numeric'|'binary'|'categorical'|'datetime'|'empty';n:number;missing:number;levels?:{value:string;n:number}[]};
+type Dataset={id:string;name:string;filename:string;n_rows:number;n_columns:number;sha256:string;created_at:string|null};
+type Method='describe'|'compare'|'logistic'|'survival';
+
+const METHOD_LABEL:Record<Method,string>={describe:'描述性统计（Table 1）',compare:'组间比较',logistic:'逻辑回归（OR）',survival:'生存分析（KM / Cox）'};
+const METHOD_NOTE:Record<Method,string>={
+ describe:'按分组输出连续变量的均值±标准差、中位数[IQR]与分类变量的 n(%)，不做插补。',
+ compare:'连续结局自动选择 Welch t 或 Mann-Whitney；分类结局用卡方或 Fisher 精确检验。',
+ logistic:'二分类结局的多因素逻辑回归，输出 OR 与 95% 置信区间；观察性数据只提示关联。',
+ survival:'Kaplan-Meier 曲线 + log-rank 检验；两组时可估计 Cox 风险比 HR。',
+};
+
+export default function StatsLab(){
+ const[datasets,setDatasets]=useState<Dataset[]>([]);
+ const[current,setCurrent]=useState<Dataset|null>(null);
+ const[columns,setColumns]=useState<Column[]>([]);
+ const[method,setMethod]=useState<Method>('describe');
+ const[groupBy,setGroupBy]=useState('');
+ const[outcome,setOutcome]=useState('');
+ const[group,setGroup]=useState('');
+ const[predictors,setPredictors]=useState<string[]>([]);
+ const[duration,setDuration]=useState('');
+ const[event,setEvent]=useState('');
+ const[result,setResult]=useState<any>(null);
+ const[busy,setBusy]=useState('');
+ const[error,setError]=useState('');
+ const[uploadName,setUploadName]=useState('');
+ const fileRef=useRef<HTMLInputElement>(null);
+
+ const loadDatasets=()=>api('/api/stats/datasets').then(setDatasets).catch(e=>setError(e.message));
+ useEffect(()=>{void loadDatasets()},[]);
+
+ async function openDataset(id:string){
+  setError('');setResult(null);
+  try{
+   const detail=await api('/api/stats/datasets/'+id);
+   setCurrent({...detail,n_columns:(detail.columns||[]).length});
+   setColumns(detail.columns||[]);
+   setGroupBy('');setOutcome('');setGroup('');setPredictors([]);setDuration('');setEvent('');
+  }catch(e){setError((e as Error).message)}
+ }
+
+ async function upload(file:File){
+  setBusy('正在解析并保存数据集…');setError('');
+  try{
+   const body=new FormData();body.append('file',file);
+   const created=await api('/api/stats/datasets?name='+encodeURIComponent(uploadName||file.name),{method:'POST',body});
+   setUploadName('');await loadDatasets();await openDataset(created.id);
+  }catch(e){setError((e as Error).message)}finally{setBusy('')}
+ }
+
+ const numeric=useMemo(()=>columns.filter(c=>c.type==='numeric'),[columns]);
+ const categorical=useMemo(()=>columns.filter(c=>c.type==='categorical'||c.type==='binary'),[columns]);
+ const binary=useMemo(()=>columns.filter(c=>c.type==='binary'),[columns]);
+
+ async function run(){
+  if(!current)return;
+  setBusy('正在计算统计量…');setError('');setResult(null);
+  try{
+   let payload:any={dataset_id:current.id};
+   let url='/api/stats/describe';
+   if(method==='describe'){payload.group_by=groupBy||null;url='/api/stats/describe'}
+   if(method==='compare'){payload={...payload,outcome,group,test:'auto'};url='/api/stats/compare'}
+   if(method==='logistic'){payload={...payload,outcome,predictors};url='/api/stats/logistic'}
+   if(method==='survival'){payload={...payload,duration,event,group:group||null};url='/api/stats/survival'}
+   setResult(await api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}));
+  }catch(e){setError((e as Error).message)}finally{setBusy('')}
+ }
+
+ const canRun=!!current&&(
+  method==='describe'||
+  (method==='compare'&&!!outcome&&!!group)||
+  (method==='logistic'&&!!outcome&&predictors.length>0)||
+  (method==='survival'&&!!duration&&!!event)
+ );
+
+ return <section className="studio-page stats-page">
+  <div className="research-heading"><div><h1>统计分析</h1><p>上传样本表，做描述性统计、组间比较、回归与生存分析；所有结果都带样本量、效应量与 P 值。</p></div><span className="evidence-label">真实统计计算 · 不做因果推断</span></div>
+
+  <div className="stats-shell">
+   <aside className="stats-rail" aria-label="数据集">
+    <h2>数据集</h2>
+    <div className="stats-upload">
+     <label>数据集名称（可选）<input value={uploadName} onChange={e=>setUploadName(e.target.value)} placeholder="例如：队列基线表"/></label>
+     <label className="file-label">上传 CSV<input ref={fileRef} type="file" accept=".csv,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label>
+     <p className="stats-hint">UTF-8 编码，≤2 MB / 5000 行；第一行为列名。文件哈希会随数据集保存。</p>
+    </div>
+    {datasets.length?<ul className="stats-datasets">{datasets.map(d=><li key={d.id}>
+      <button className={current?.id===d.id?'active':''} onClick={()=>void openDataset(d.id)}>
+       <strong>{d.name}</strong><small>{d.n_rows} 行 · {d.n_columns} 列</small>
+      </button></li>)}</ul>:<p className="stats-hint">还没有数据集，先上传一个 CSV。</p>}
+   </aside>
+
+   <div className="stats-main">
+    {!current?<div className="stats-empty"><p>选择一个数据集，或上传新的 CSV。</p><p className="stats-hint">支持：连续变量、二分类、多分类、生存时间与事件指示。</p></div>:<>
+     <div className="stats-methods" role="tablist" aria-label="统计方法">{(Object.keys(METHOD_LABEL) as Method[]).map(m=>
+       <button key={m} role="tab" aria-selected={method===m} className={method===m?'active':''} onClick={()=>{setMethod(m);setResult(null)}}>{METHOD_LABEL[m]}</button>)}
+     </div>
+     <p className="stats-note">{METHOD_NOTE[method]}</p>
+
+     <div className="stats-form">
+      {method==='describe'&&<label>分组变量（可选）<select value={groupBy} onChange={e=>setGroupBy(e.target.value)}><option value="">不分组（全体）</option>{categorical.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>}
+      {method==='compare'&&<>
+        <label>结局变量<select value={outcome} onChange={e=>setOutcome(e.target.value)}><option value="">请选择</option>{columns.map(c=><option key={c.name} value={c.name}>{c.name}（{c.type==='numeric'?'连续':'分类'}）</option>)}</select></label>
+        <label>分组变量<select value={group} onChange={e=>setGroup(e.target.value)}><option value="">请选择</option>{categorical.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+      </>}
+      {method==='logistic'&&<>
+        <label>结局变量（0/1）<select value={outcome} onChange={e=>setOutcome(e.target.value)}><option value="">请选择</option>{binary.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+        <fieldset className="stats-checks"><legend>预测变量（可多选）</legend>{columns.filter(c=>c.name!==outcome).map(c=>
+          <label key={c.name}><input type="checkbox" checked={predictors.includes(c.name)} onChange={e=>setPredictors(v=>e.target.checked?[...v,c.name]:v.filter(x=>x!==c.name))}/><span>{c.name}</span><em>{c.type==='numeric'?'连续':c.type==='binary'?'二分类':'分类'}</em></label>)}
+        </fieldset>
+      </>}
+      {method==='survival'&&<>
+        <label>随访时间<select value={duration} onChange={e=>setDuration(e.target.value)}><option value="">请选择</option>{numeric.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+        <label>事件指示（1=发生，0=删失）<select value={event} onChange={e=>setEvent(e.target.value)}><option value="">请选择</option>{binary.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+        <label>分组（可选）<select value={group} onChange={e=>setGroup(e.target.value)}><option value="">不分组</option>{categorical.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+      </>}
+     </div>
+
+     <div className="stats-runbar"><button className="primary" disabled={!canRun||!!busy} onClick={()=>void run()}>{busy||'运行分析'}</button>
+      {current&&<span className="stats-meta">SHA256 {current.sha256.slice(0,16)}… · {current.n_rows} 行</span>}</div>
+    </>}
+   </div>
+
+   <aside className="stats-side" aria-label="方法与边界">
+    <h2>方法边界</h2>
+    <ul>
+     <li>只计算统计量与效应量，不自动下因果或临床结论。</li>
+     <li>P 值未做多重比较校正（除说明外），多指标时应使用 FDR/Bonferroni。</li>
+     <li>缺失值按完整病例分析，不做插补。</li>
+     <li>统计显著不等于临床意义，需结合效应量与置信区间。</li>
+    </ul>
+    <h2>可复现</h2>
+    <p className="stats-hint">数据集原始文件 SHA256、行列数与本次分析参数会随结果返回，便于论文方法学描述。</p>
+   </aside>
+  </div>
+
+  {error&&<div role="alert" className="error"><strong>此次操作未完成</strong><p>{error}</p></div>}
+   {result&&<StatsResult method={method} data={result}/>}
+  </section>;
+}
+
+function StatsResult({method,data}:{method:Method;data:any}){
+ if(method==='describe'){
+  return <section className="stats-result"><header><h2>描述性统计</h2><p>{data.n_rows} 行{data.group_by?` · 按「${data.group_by}」分组`:' · 全体'}</p></header>
+   <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>类型</th>{data.group_by?data.groups.map((g:string)=><th key={g}>{g}</th>):<th>总体</th>}</tr></thead>
+    <tbody>{data.table.map((row:any)=><tr key={row.variable}><td>{row.variable}</td><td>{row.type==='numeric'?'连续':'分类'}</td>
+     {data.group_by?data.groups.map((g:string)=><td key={g}>{row.groups[g]?.display||'—'}</td>):<td>{row.overall?.display||'—'}</td>}</tr>)}</tbody></table></div>
+   <p className="stats-foot">{data.note}</p></section>;
+ }
+ if(method==='compare'){
+  return <section className="stats-result"><header><h2>组间比较</h2><p>{data.method} · n = {data.n}</p></header>
+   <div className="stats-kpis"><div>统计量<strong>{data.statistic===null?'—':Number(data.statistic).toFixed(3)}</strong></div><div>P 值<strong>{data.p_value<0.001?'< 0.001':data.p_value.toFixed(3)}</strong></div>
+    {data.effect&&<div>{data.effect.type==='odds_ratio'?'OR':data.effect.type==='cramers_v'?"Cramér's V":'效应差值'}<strong>{data.effect.value===null?'不可估计':Number(data.effect.value).toFixed(3)}</strong></div>}</div>
+   {data.table&&<div className="scroll"><table className="stats-table"><thead><tr><th></th>{Object.keys(data.table[Object.keys(data.table)[0]]).map(k=><th key={k}>{k}</th>)}</tr></thead>
+    <tbody>{Object.entries(data.table).map(([g,row]:any)=><tr key={g}><td>{g}</td>{Object.keys(row).map(k=><td key={k}>{row[k]}</td>)}</tr>)}</tbody></table></div>}
+   <p className="stats-foot">{data.interpretation}</p></section>;
+ }
+ if(method==='logistic'){
+  const max = Math.max(...data.terms.map((t:any)=>t.ci_high),2);
+  return <section className="stats-result"><header><h2>逻辑回归 · OR 森林图</h2><p>{data.method} · n = {data.n} · 事件 {data.events} · pseudo R² = {data.fit.pseudo_r2.toFixed(3)}</p></header>
+   <ForestPlot terms={data.terms} max={max}/>
+   <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>OR</th><th>95% CI</th><th>P</th></tr></thead>
+    <tbody>{data.terms.map((t:any)=><tr key={t.term}><td>{t.term}</td><td>{t.or.toFixed(3)}</td><td>{t.ci_low.toFixed(3)} – {t.ci_high.toFixed(3)}</td><td>{t.p_value<0.001?'< 0.001':t.p_value.toFixed(3)}</td></tr>)}</tbody></table></div>
+   <p className="stats-foot">{data.note}</p></section>;
+ }
+ return <section className="stats-result"><header><h2>生存分析</h2><p>{data.method} · n = {data.n} · 事件 {data.events}</p></header>
+  <KaplanMeier curves={data.curves}/>
+  <div className="stats-kpis">
+   {data.curves.map((c:any)=><div key={c.group}>{c.group} 中位生存<strong>{c.median===null?'未达到':c.median.toFixed(1)}</strong></div>)}
+   {data.logrank&&<div>log-rank P<strong>{data.logrank.p_value<0.001?'< 0.001':data.logrank.p_value.toFixed(3)}</strong></div>}
+   {data.cox&&<div>HR（{data.cox.comparison} vs {data.cox.reference}）<strong>{data.cox.hr.toFixed(2)}</strong></div>}
+  </div>
+  <p className="stats-foot">{data.note}{data.cox?` ${data.cox.note}`:''}</p></section>;
+}
+
+function ForestPlot({terms,max}:{terms:any[];max:number}){
+ const W=720,H=Math.max(120,terms.length*44+40),pad=210;
+ const x=(v:number)=>pad+(Math.log(v)/Math.log(max))* (W-pad-70);
+ return <svg className="stats-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="OR 森林图">
+  <line x1={x(1)} y1={24} x2={x(1)} y2={H-18} stroke="#5d7b82" strokeDasharray="4 4"/>
+  <text x={x(1)} y={H-6} fill="#7f97a3" fontSize="10" textAnchor="middle">OR = 1</text>
+  {terms.map((t,i)=>{const y=38+i*44;return <g key={t.term}>
+   <text x={pad-10} y={y+4} fill="#b9ccd0" fontSize="11" textAnchor="end">{t.term}</text>
+   <line x1={x(t.ci_low)} y1={y} x2={x(t.ci_high)} y2={y} stroke="#8fb3b6" strokeWidth="1.4"/>
+   <circle cx={x(t.or)} cy={y} r="4" fill={t.significant?'#c6a882':'#8fb3b6'}/>
+   <text x={W-8} y={y+4} fill="#8ba0a8" fontSize="10" textAnchor="end">{t.or.toFixed(2)} ({t.ci_low.toFixed(2)}–{t.ci_high.toFixed(2)})</text>
+  </g>})}
+ </svg>;
+}
+
+function KaplanMeier({curves}:{curves:any[]}){
+ const W=720,H=300,pad={l:46,r:16,t:16,b:34};
+ const maxT=Math.max(...curves.flatMap((c:any)=>c.timeline),1);
+ const sx=(t:number)=>pad.l+(t/maxT)*(W-pad.l-pad.r);
+ const sy=(s:number)=>pad.t+(1-s)*(H-pad.t-pad.b);
+ const colors=['#8fb3b6','#c6a882','#9db9ab','#b0a0c0','#9aa8c0'];
+ return <svg className="stats-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Kaplan-Meier 生存曲线">
+  {[0,0.25,0.5,0.75,1].map(v=><g key={v}><line x1={pad.l} y1={sy(v)} x2={W-pad.r} y2={sy(v)} stroke="#31474f" strokeWidth=".8"/><text x={pad.l-8} y={sy(v)+4} fill="#7f97a3" fontSize="10" textAnchor="end">{(v*100).toFixed(0)}%</text></g>)}
+  {curves.map((c:any,i:number)=>{const d=c.timeline.map((t:number,j:number)=>`${j?'L':'M'}${sx(t).toFixed(1)} ${sy(c.survival[j]).toFixed(1)}`).join(' ');
+   return <path key={c.group} d={d} fill="none" stroke={colors[i%colors.length]} strokeWidth="1.8"/>})}
+  {curves.map((c:any,i:number)=><g key={'l'+c.group}><rect x={pad.l+i*130} y={H-16} width="10" height="3" fill={colors[i%colors.length]}/><text x={pad.l+i*130+16} y={H-11} fill="#a8bfc4" fontSize="10">{c.group}（n={c.n}）</text></g>)}
+  <text x={W-pad.r} y={H-4} fill="#7f97a3" fontSize="10" textAnchor="end">时间</text>
+ </svg>;
+}

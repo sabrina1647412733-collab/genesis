@@ -16,6 +16,7 @@ from . import models as m
 from .api import router
 from .auth import AuthMiddleware,router as auth_router
 from .research import router as research_router
+from .stats import router as stats_router
 from .repository import store_fasta,create_job,execute_job,source_manifest
 from .storage import verified_file
 
@@ -41,6 +42,7 @@ app=FastAPI(title='GENESIS',version='0.3.0',lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(router)
 app.include_router(research_router)
+app.include_router(stats_router)
 app.add_middleware(AuthMiddleware)
 
 @app.exception_handler(IntegrityError)
