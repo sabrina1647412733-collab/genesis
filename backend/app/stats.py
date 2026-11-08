@@ -305,6 +305,7 @@ def compare(data: CompareInput, db: Session = Depends(get_db)):
         if len(groups) < 2:
             raise HTTPException(422, '每个分组至少需要 2 个有效数值')
         test = data.test if data.test != 'auto' else ('ttest' if all(len(g) >= 30 or _normal(g) for g in groups) else 'mannwhitney')
+        assumptions = _assumptions(groups)
         if test == 'ttest':
             stat, p = st.ttest_ind(groups[0], groups[1], equal_var=False)
             method = "Welch's t 检验"
@@ -313,10 +314,26 @@ def compare(data: CompareInput, db: Session = Depends(get_db)):
             stat, p = st.mannwhitneyu(groups[0], groups[1], alternative='two-sided')
             method = 'Mann-Whitney U 检验'
             effect = {'type': 'median_difference', 'value': float(groups[0].median() - groups[1].median())}
+        assumptions['chosen'] = method
+        all_large = all(len(g) >= 30 for g in groups)
+        normal_flags = [assumptions.get(f'shapiro_group{i}_p') for i in (1, 2)]
+        normal_ok = all(p is not None and p > 0.05 for p in normal_flags)
+        if test == 'ttest':
+            if normal_ok:
+                assumptions['reason'] = '两组均未拒绝正态性（Shapiro-Wilk P>0.05），采用 Welch t 检验'
+            elif all_large:
+                assumptions['reason'] = ('两组样本量均 ≥30，按中心极限定理采用 Welch t 检验；'
+                                         'Shapiro-Wilk 提示偏离正态，结果解释时应谨慎')
+            else:
+                assumptions['reason'] = '按正态性检验结果采用 Welch t 检验'
+        else:
+            assumptions['reason'] = ('样本量较小且 Shapiro-Wilk 提示偏离正态，采用 Mann-Whitney U 检验（秩和检验）')
+        assumptions['all_groups_n_ge_30'] = all_large
         return {'method': method, 'outcome': data.outcome, 'outcome_type': 'numeric',
                 'groups': {levels[i]: {'n': int(len(groups[i])), 'mean': float(groups[i].mean()), 'sd': float(groups[i].std(ddof=1)) if len(groups[i]) > 1 else None,
                                        'median': float(groups[i].median())} for i in range(len(groups))},
                 'statistic': float(stat), 'p_value': float(p), 'effect': effect,
+                'assumptions': assumptions,
                 'interpretation': _significance_note(float(p)), 'n': int(len(work))}
 
     # 分类结局 → 卡方 / Fisher
@@ -338,7 +355,13 @@ def compare(data: CompareInput, db: Session = Depends(get_db)):
         denominator = len(work) * (min(table.shape) - 1)
         value = math.sqrt(stat / denominator) if stat and denominator > 0 else 0.0
         effect = {'type': 'cramers_v', 'value': float(value) if math.isfinite(value) else None}
+    exp = None
+    if test != 'fisher':
+        exp = float(expected.min())
     return {'method': method, 'outcome': data.outcome, 'outcome_type': 'categorical',
+            'assumptions': {'min_expected': exp,
+                            'reason': '存在期望频数 <5 的单元格，采用 Fisher 精确检验' if test == 'fisher'
+                                      else '所有单元格期望频数 ≥5，采用卡方检验'},
             'table': {str(idx): {str(col): int(val) for col, val in row.items()} for idx, row in table.iterrows()},
             'statistic': None if math.isnan(stat) else float(stat), 'p_value': float(p), 'effect': effect,
             'interpretation': _significance_note(float(p)), 'n': int(len(work))}
@@ -490,6 +513,82 @@ def roc(data: RocInput, db: Session = Depends(get_db)):
             'auc': auc, 'ci_low': ci[0], 'ci_high': ci[1],
             'points': points, 'optimal': {'threshold': best['threshold'], 'sensitivity': best['tpr'], 'specificity': 1 - best['fpr']},
             'note': 'AUC 只反映该指标区分两组的能力，不能单独作为诊断依据；最佳切点由 Youden 指数给出，需在独立样本中验证。'}
+
+
+
+
+def _assumptions(groups) -> dict:
+    """报告 t 检验/Mann-Whitney 的选择依据：Shapiro-Wilk 正态性 + Levene 方差齐性。"""
+    from scipy import stats as st
+    out = {}
+    for index, values in enumerate(groups, start=1):
+        if len(values) >= 3:
+            try:
+                out[f'shapiro_group{index}_p'] = float(st.shapiro(values).pvalue)
+            except Exception:
+                out[f'shapiro_group{index}_p'] = None
+    if len(groups) == 2:
+        try:
+            out['levene_p'] = float(st.levene(*groups, center='median').pvalue)
+        except Exception:
+            out['levene_p'] = None
+    return out
+
+
+def _bh_adjust(pvalues: list[float]) -> list[float]:
+    """Benjamini-Hochberg FDR 校正。"""
+    n = len(pvalues)
+    if n == 0:
+        return []
+    order = sorted(range(n), key=lambda i: pvalues[i])
+    adjusted = [1.0] * n
+    previous = 1.0
+    for rank in range(n - 1, -1, -1):
+        index = order[rank]
+        value = pvalues[index] * n / (rank + 1)
+        previous = min(previous, value)
+        adjusted[index] = min(1.0, previous)
+    return adjusted
+
+
+# ---------- 多指标批量比较（FDR） ----------
+
+class BatchCompareInput(BaseModel):
+    dataset_id: UUID
+    outcomes: list[str] = Field(min_length=1, max_length=20)
+    group: str
+
+
+@router.post('/compare-batch')
+def compare_batch(data: BatchCompareInput, db: Session = Depends(get_db)):
+    dataset = db.get(m.StatDataset, data.dataset_id)
+    if not dataset:
+        raise HTTPException(404, '数据集不存在')
+    frame = _frame(dataset)
+    _require_columns(frame, [data.group, *data.outcomes])
+    rows, raw = [], []
+    for outcome in data.outcomes:
+        try:
+            result = compare(CompareInput(dataset_id=data.dataset_id, outcome=outcome, group=data.group, test='auto'), db)
+        except HTTPException as exc:
+            rows.append({'outcome': outcome, 'error': str(exc.detail), 'p_value': None})
+            continue
+        rows.append({'outcome': outcome, 'method': result['method'], 'n': result['n'],
+                     'statistic': result.get('statistic'), 'p_value': result['p_value'],
+                     'effect': result.get('effect')})
+        raw.append(result['p_value'])
+    adjusted = _bh_adjust(raw)
+    cursor = 0
+    for row in rows:
+        if row.get('p_value') is None:
+            row['p_adjusted'] = None
+        else:
+            row['p_adjusted'] = adjusted[cursor]
+            cursor += 1
+    return {'group': data.group, 'n_outcomes': len(data.outcomes),
+            'rows': rows,
+            'note': '对同一数据集做多个指标比较会放大假阳性；此处给出 Benjamini-Hochberg FDR 校正后的 q 值。'
+                    'q < 0.05 才建议作为主要发现报告，原始 P 值仅作参考。'}
 
 
 # ---------- 逻辑回归（OR） ----------

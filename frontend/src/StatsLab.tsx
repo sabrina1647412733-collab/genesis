@@ -4,12 +4,13 @@ import './stats.css';
 
 type Column={name:string;type:'numeric'|'binary'|'categorical'|'datetime'|'empty';n:number;missing:number;levels?:{value:string;n:number}[]};
 type Dataset={id:string;name:string;filename:string;n_rows:number;n_columns:number;sha256:string;created_at:string|null};
-type Method='describe'|'compare'|'logistic'|'survival'|'correlation'|'roc';
+type Method='describe'|'compare'|'batch'|'logistic'|'survival'|'correlation'|'roc';
 
-const METHOD_LABEL:Record<Method,string>={describe:'描述性统计（Table 1）',compare:'组间比较',logistic:'逻辑回归（OR）',survival:'生存分析（KM / Cox）',correlation:'相关性分析',roc:'ROC / AUC'};
+const METHOD_LABEL:Record<Method,string>={describe:'描述性统计（Table 1）',compare:'组间比较',batch:'多指标比较（FDR）',logistic:'逻辑回归（OR）',survival:'生存分析（KM / Cox）',correlation:'相关性分析',roc:'ROC / AUC'};
 const METHOD_NOTE:Record<Method,string>={
  describe:'按分组输出连续变量的均值±标准差、中位数[IQR]与分类变量的 n(%)，不做插补。',
  compare:'连续结局自动选择 Welch t 或 Mann-Whitney；分类结局用卡方或 Fisher 精确检验。',
+ batch:'同一分组下批量比较多个指标，并给出 Benjamini-Hochberg FDR 校正后的 q 值。',
  logistic:'二分类结局的多因素逻辑回归，输出 OR 与 95% 置信区间；观察性数据只提示关联。',
  survival:'Kaplan-Meier 曲线 + log-rank 检验；两组时可估计 Cox 风险比 HR。',
  correlation:'连续变量间的 Pearson 或 Spearman 相关，输出相关系数、P 值与矩阵热图。',
@@ -28,6 +29,7 @@ export default function StatsLab(){
  const[duration,setDuration]=useState('');
  const[corrVars,setCorrVars]=useState<string[]>([]);
  const[rocPredictor,setRocPredictor]=useState('');
+ const[batchOutcomes,setBatchOutcomes]=useState<string[]>([]);
  const[event,setEvent]=useState('');
  const[result,setResult]=useState<any>(null);
  const[busy,setBusy]=useState('');
@@ -44,7 +46,7 @@ export default function StatsLab(){
    const detail=await api('/api/stats/datasets/'+id);
    setCurrent({...detail,n_columns:(detail.columns||[]).length});
    setColumns(detail.columns||[]);
-   setGroupBy('');setOutcome('');setGroup('');setPredictors([]);setDuration('');setEvent('');setCorrVars([]);setRocPredictor('');
+   setGroupBy('');setOutcome('');setGroup('');setPredictors([]);setDuration('');setEvent('');setCorrVars([]);setRocPredictor('');setBatchOutcomes([]);
   }catch(e){setError((e as Error).message)}
  }
 
@@ -71,7 +73,8 @@ export default function StatsLab(){
    if(method==='compare'){payload={...payload,outcome,group,test:'auto'};url='/api/stats/compare'}
    if(method==='logistic'){payload={...payload,outcome,predictors};url='/api/stats/logistic'}
    if(method==='survival'){payload={...payload,duration,event,group:group||null};url='/api/stats/survival'}
-   if(method==='correlation'){payload={...payload,variables:corrVars};url='/api/stats/correlation'}
+   if(method==='batch'){payload={...payload,group,outcomes:batchOutcomes};url='/api/stats/compare-batch'}
+ if(method==='correlation'){payload={...payload,variables:corrVars};url='/api/stats/correlation'}
    if(method==='roc'){payload={...payload,outcome,predictor:rocPredictor};url='/api/stats/roc'}
    setResult(await api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}));
   }catch(e){setError((e as Error).message)}finally{setBusy('')}
@@ -83,7 +86,8 @@ export default function StatsLab(){
   (method==='logistic'&&!!outcome&&predictors.length>0)||
   (method==='survival'&&!!duration&&!!event)||
   (method==='correlation'&&corrVars.length>=2)||
-  (method==='roc'&&!!outcome&&!!rocPredictor)
+  (method==='roc'&&!!outcome&&!!rocPredictor)||
+  (method==='batch'&&!!group&&batchOutcomes.length>0)
  );
 
  return <section className="studio-page stats-page">
@@ -115,6 +119,12 @@ export default function StatsLab(){
       {method==='compare'&&<>
         <label>结局变量<select value={outcome} onChange={e=>setOutcome(e.target.value)}><option value="">请选择</option>{columns.map(c=><option key={c.name} value={c.name}>{c.name}（{c.type==='numeric'?'连续':'分类'}）</option>)}</select></label>
         <label>分组变量<select value={group} onChange={e=>setGroup(e.target.value)}><option value="">请选择</option>{categorical.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+      </>}
+      {method==='batch'&&<>
+        <label>分组变量<select value={group} onChange={e=>setGroup(e.target.value)}><option value="">请选择</option>{categorical.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+        <fieldset className="stats-checks"><legend>比较指标（可多选）</legend>{columns.filter(c=>c.name!==group).map(c=>
+          <label key={c.name}><input type="checkbox" checked={batchOutcomes.includes(c.name)} onChange={e=>setBatchOutcomes(v=>e.target.checked?[...v,c.name]:v.filter(x=>x!==c.name))}/><span>{c.name}</span><em>{c.type==='numeric'?'连续':'分类'}</em></label>)}
+        </fieldset>
       </>}
       {method==='logistic'&&<>
         <label>结局变量（0/1）<select value={outcome} onChange={e=>setOutcome(e.target.value)}><option value="">请选择</option>{binary.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
@@ -164,6 +174,14 @@ export default function StatsLab(){
 }
 
 function StatsResult({method,data}:{method:Method;data:any}){
+ if(method==='batch'){
+  return <section className="stats-result"><header><h2>多指标比较 · FDR 校正</h2><p>分组：{data.group} · 共 {data.n_outcomes} 个指标</p></header>
+   <div className="scroll"><table className="stats-table"><thead><tr><th>指标</th><th>检验方法</th><th>n</th><th>P（原始）</th><th>q（FDR）</th></tr></thead>
+    <tbody>{data.rows.map((r:any)=><tr key={r.outcome} className={r.p_adjusted!=null&&r.p_adjusted<0.05?'sig-row':''}><td>{r.outcome}</td><td>{r.method||'—'}</td><td>{r.n??'—'}</td>
+      <td>{r.p_value==null?'—':r.p_value<0.001?'< 0.001':r.p_value.toFixed(3)}</td>
+      <td>{r.p_adjusted==null?'—':r.p_adjusted<0.001?'< 0.001':r.p_adjusted.toFixed(3)}</td></tr>)}</tbody></table></div>
+   <p className="stats-foot">{data.note}</p></section>;
+ }
  if(method==='describe'){
   return <section className="stats-result"><header><h2>描述性统计</h2><p>{data.n_rows} 行{data.group_by?` · 按「${data.group_by}」分组`:' · 全体'}</p></header>
    <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>类型</th>{data.group_by?data.groups.map((g:string)=><th key={g}>{g}</th>):<th>总体</th>}{data.group_by&&data.groups.length===2&&<th>SMD</th>}</tr></thead>
@@ -177,6 +195,10 @@ function StatsResult({method,data}:{method:Method;data:any}){
     {data.effect&&<div>{data.effect.type==='odds_ratio'?'OR':data.effect.type==='cramers_v'?"Cramér's V":'效应差值'}<strong>{data.effect.value===null?'不可估计':Number(data.effect.value).toFixed(3)}</strong></div>}</div>
    {data.table&&<div className="scroll"><table className="stats-table"><thead><tr><th></th>{Object.keys(data.table[Object.keys(data.table)[0]]).map(k=><th key={k}>{k}</th>)}</tr></thead>
     <tbody>{Object.entries(data.table).map(([g,row]:any)=><tr key={g}><td>{g}</td>{Object.keys(row).map(k=><td key={k}>{row[k]}</td>)}</tr>)}</tbody></table></div>}
+   {data.assumptions&&<p className="stats-foot assumptions">{data.assumptions.reason}
+    {data.assumptions.shapiro_group1_p!=null&&`　Shapiro-Wilk P：组1 ${data.assumptions.shapiro_group1_p.toFixed(3)}、组2 ${data.assumptions.shapiro_group2_p?.toFixed(3)??'—'}；`}
+    {data.assumptions.levene_p!=null&&`Levene 方差齐性 P = ${data.assumptions.levene_p.toFixed(3)}。`}
+    {data.assumptions.min_expected!=null&&`最小期望频数 ${data.assumptions.min_expected.toFixed(1)}。`}</p>}
    <p className="stats-foot">{data.interpretation}</p></section>;
  }
  if(method==='logistic'){

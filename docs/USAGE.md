@@ -116,6 +116,8 @@ cd E:/AI-Platform/Projects/genesis
    - 相关性分析：Pearson / Spearman，输出相关系数矩阵、变量对 P 值。
    - ROC / AUC：二分类结局的判别能力，含 bootstrap 95% CI 与 Youden 最佳切点。
    - Table 1 在两组时自动给出 SMD（标准化均值差），>0.1 提示基线不平衡。
+   - 多指标比较（FDR）：同一分组下批量比较多个指标，给出 Benjamini-Hochberg 校正后的 q 值；q<0.05 才建议作为主要发现。
+   - 每次组间比较同时报告前提检验：Shapiro-Wilk 正态性、Levene 方差齐性（或卡方最小期望频数），并说明为什么选 t 检验还是 Mann-Whitney。
 3. **科学边界**：工具只计算统计量与效应量，不自动下因果或临床结论；P 值默认未做多重比较校正；统计显著不等于临床意义。
 4. **论文写作**：方法章节可写明数据集哈希、样本量、缺失处理、检验方法与软件版本；结果章节引用效应量与 95% CI，而不仅是 P 值。每次分析可导出 JSON（含方法、数据集 SHA256 与全部统计量）。
 5. **序列模块的 bootstrap**：演化分析自动做 200 次列重抽样 bootstrap，树节点标注支持率（%），Newick 中也带支持度；可用 `GENESIS_BOOTSTRAP_REPLICATES` 调整次数。

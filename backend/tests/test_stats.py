@@ -158,3 +158,38 @@ def test_roc_auc(client):
     assert body['ci_low'] <= body['auc'] <= body['ci_high']
     assert body['optimal']['sensitivity'] >= 0 and body['optimal']['specificity'] >= 0
     assert len(body['points']) > 2
+
+
+def test_compare_reports_assumptions(client):
+    rng = np.random.default_rng(9)
+    rows = []
+    for i in range(60):
+        g = 'A' if i < 30 else 'B'
+        rows.append({'group': g, 'value': float(rng.normal(10 if g == 'A' else 13, 1))})
+    dataset = _upload(client, rows)
+    body = client.post('/api/stats/compare', json={'dataset_id': dataset['id'], 'outcome': 'value', 'group': 'group'}).json()
+    assert 'assumptions' in body
+    assert body['assumptions']['chosen'] in ("Welch's t 检验", 'Mann-Whitney U 检验')
+    assert 'shapiro_group1_p' in body['assumptions'] and 'levene_p' in body['assumptions']
+
+
+def test_batch_compare_fdr(client):
+    rng = np.random.default_rng(21)
+    rows = []
+    for i in range(80):
+        g = 'A' if i < 40 else 'B'
+        rows.append({'group': g,
+                     'strong': float(rng.normal(10 if g == 'A' else 15, 1)),
+                     'weak': float(rng.normal(5, 2)),
+                     'noise': float(rng.normal(0, 1))})
+    dataset = _upload(client, rows)
+    body = client.post('/api/stats/compare-batch',
+                       json={'dataset_id': dataset['id'], 'group': 'group',
+                             'outcomes': ['strong', 'weak', 'noise']}).json()
+    assert body['n_outcomes'] == 3 and len(body['rows']) == 3
+    for row in body['rows']:
+        if row['p_value'] is not None:
+            assert row['p_adjusted'] >= row['p_value'] - 1e-12
+            assert 0 <= row['p_adjusted'] <= 1
+    strong = next(r for r in body['rows'] if r['outcome'] == 'strong')
+    assert strong['p_value'] < 0.001
