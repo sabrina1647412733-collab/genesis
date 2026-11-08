@@ -14,7 +14,7 @@ def test_distance_and_complete_deletion():
     assert r['matrix'][0][1] == 0.25
     assert r['conserved_sites'] == 3
     tree = Phylo.read(io.StringIO(r['newick']), 'newick')
-    assert {c.name for c in tree.get_terminals()} == {'seq_1', 'seq_2', 'seq_3'}
+    assert {c.name for c in tree.get_terminals()} == {'a', 'b', 'c'}
 
 
 def test_empty_valid_sites():
@@ -27,8 +27,9 @@ def test_identical_sequences_fall_back_to_topology():
     assert r['topology_fallback'] is True
     assert r['matrix'][0][1] == 0.0
     tree = Phylo.read(io.StringIO(r['newick']), 'newick')
-    assert {c.name for c in tree.get_terminals()} == {'seq_1', 'seq_2', 'seq_3'}
+    assert {c.name for c in tree.get_terminals()} == {'a', 'b', 'c'}
     assert all((c.branch_length or 0) == 0 for c in tree.find_clades())
+    assert r['bootstrap']['replicates'] == 0  # 序列完全相同时不做支持度估计
 
 
 def test_api_confirmation_and_tool_missing(monkeypatch):

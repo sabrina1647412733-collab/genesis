@@ -245,6 +245,8 @@ def describe(data: DescribeInput, db: Session = Depends(get_db)):
         row = {'variable': str(column), 'type': kind, 'overall': _summary(series, kind)}
         if data.group_by:
             row['groups'] = {g: _summary(series[frame[data.group_by].astype(str) == g], kind) for g in groups}
+            if len(groups) == 2:
+                row['smd'] = _smd(series, frame[data.group_by].astype(str), groups[0], groups[1], kind)
         table.append(row)
     return {'dataset_id': str(dataset.id), 'n_rows': len(frame), 'group_by': data.group_by,
             'groups': groups, 'table': table,
@@ -350,6 +352,144 @@ def _normal(values: pd.Series) -> bool:
         return st.shapiro(values).pvalue > 0.05
     except Exception:
         return False
+
+
+
+
+def _smd(series: pd.Series, group: pd.Series, a: str, b: str, kind: str):
+    """标准化均值差（SMD）：两组基线可比性常用指标，>0.1 通常视为不平衡。"""
+    try:
+        if kind == 'numeric':
+            x = pd.to_numeric(series[group == a], errors='coerce').dropna()
+            y = pd.to_numeric(series[group == b], errors='coerce').dropna()
+            if len(x) < 2 or len(y) < 2:
+                return None
+            pooled = math.sqrt((x.var(ddof=1) + y.var(ddof=1)) / 2)
+            if pooled == 0:
+                return None
+            return float(abs(x.mean() - y.mean()) / pooled)
+        # 分类变量：多分类 SMD（每类比例差的均方根）
+        levels = series.dropna().astype(str).unique().tolist()
+        total = 0.0
+        for level in levels:
+            p1 = (series[group == a].astype(str) == level).mean()
+            p2 = (series[group == b].astype(str) == level).mean()
+            total += (p1 - p2) ** 2
+        return float(math.sqrt(total / max(1, len(levels) - 1))) if levels else None
+    except Exception:
+        return None
+
+
+# ---------- 相关性 ----------
+
+class CorrelationInput(BaseModel):
+    dataset_id: UUID
+    variables: list[str] = Field(min_length=2, max_length=12)
+    method: str = Field(default='auto', pattern='^(auto|pearson|spearman)$')
+
+
+@router.post('/correlation')
+def correlation(data: CorrelationInput, db: Session = Depends(get_db)):
+    from scipy import stats as st
+    dataset = db.get(m.StatDataset, data.dataset_id)
+    if not dataset:
+        raise HTTPException(404, '数据集不存在')
+    frame = _frame(dataset)
+    _require_columns(frame, data.variables)
+    work = frame[data.variables].apply(pd.to_numeric, errors='coerce')
+    work = work.dropna()
+    if len(work) < 5:
+        raise HTTPException(422, '有效样本不足 5 例，无法计算相关')
+    method = data.method
+    if method == 'auto':
+        normal = all(_normal(work[c]) for c in work.columns)
+        method = 'pearson' if normal else 'spearman'
+    rows = []
+    for i, a in enumerate(work.columns):
+        for b in work.columns[i + 1:]:
+            if method == 'pearson':
+                r, p = st.pearsonr(work[a], work[b])
+            else:
+                r, p = st.spearmanr(work[a], work[b])
+            rows.append({'x': a, 'y': b, 'r': float(r), 'p_value': float(p),
+                         'significant': bool(p < 0.05)})
+    matrix = work.corr(method=method).round(4)
+    return {'method': 'Pearson 相关' if method == 'pearson' else 'Spearman 秩相关',
+            'n': int(len(work)), 'pairs': rows,
+            'matrix': {'labels': [str(c) for c in matrix.columns],
+                       'values': [[float(v) for v in row] for row in matrix.values]},
+            'note': '相关系数只描述线性/单调关联强度，不代表因果；多变量同时检验时建议做多重比较校正。'}
+
+
+# ---------- ROC / AUC ----------
+
+class RocInput(BaseModel):
+    dataset_id: UUID
+    outcome: str
+    predictor: str
+
+
+@router.post('/roc')
+def roc(data: RocInput, db: Session = Depends(get_db)):
+    """ROC 曲线与 AUC（Mann-Whitney 等价算法），95% CI 用分层 bootstrap。"""
+    dataset = db.get(m.StatDataset, data.dataset_id)
+    if not dataset:
+        raise HTTPException(404, '数据集不存在')
+    frame = _frame(dataset)
+    _require_columns(frame, [data.outcome, data.predictor])
+    work = pd.DataFrame({'y': pd.to_numeric(frame[data.outcome], errors='coerce'),
+                         'x': pd.to_numeric(frame[data.predictor], errors='coerce')}).dropna()
+    if work['y'].nunique() != 2:
+        raise HTTPException(422, '结局变量必须是二分类（0/1）')
+    if len(work) < 20:
+        raise HTTPException(422, '有效样本不足 20 例，ROC 估计不稳定')
+    y = (work['y'] == work['y'].max()).astype(int).to_numpy()
+    x = work['x'].to_numpy()
+
+    def auc_of(scores, labels):
+        pos, neg = scores[labels == 1], scores[labels == 0]
+        if len(pos) == 0 or len(neg) == 0:
+            return float('nan')
+        order = np.argsort(np.concatenate([pos, neg]))
+        ranks = np.empty(len(order), dtype=float)
+        ranks[order] = np.arange(1, len(order) + 1)
+        # 处理并列：用平均秩
+        all_scores = np.concatenate([pos, neg])
+        frame_rank = pd.Series(all_scores).rank(method='average').to_numpy()
+        r_pos = frame_rank[:len(pos)].sum()
+        return float((r_pos - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+    auc = auc_of(x, y)
+    if math.isnan(auc):
+        raise HTTPException(422, '两组样本不足，无法估计 AUC')
+    # 曲线点
+    order = np.argsort(-x)
+    xs, ys = x[order], y[order]
+    thresholds = sorted(set(xs), reverse=True)
+    points = [{'fpr': 0.0, 'tpr': 0.0, 'threshold': None}]
+    positives, negatives = int(y.sum()), int((1 - y).sum())
+    tp = fp = 0
+    for value in thresholds:
+        mask = xs == value
+        tp += int(ys[mask].sum())
+        fp += int((1 - ys[mask]).sum())
+        points.append({'fpr': fp / negatives, 'tpr': tp / positives, 'threshold': float(value)})
+    # Youden 最佳切点
+    best = max(points[1:], key=lambda p: p['tpr'] - p['fpr'])
+    # bootstrap CI
+    rng = np.random.default_rng(20261108)
+    boots = []
+    for _ in range(500):
+        idx = rng.integers(0, len(y), len(y))
+        if len(set(y[idx])) < 2:
+            continue
+        boots.append(auc_of(x[idx], y[idx]))
+    ci = (float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))) if boots else (None, None)
+    return {'method': 'ROC 曲线（AUC = Mann-Whitney 统计量）', 'outcome': data.outcome, 'predictor': data.predictor,
+            'n': int(len(work)), 'positives': positives, 'negatives': negatives,
+            'auc': auc, 'ci_low': ci[0], 'ci_high': ci[1],
+            'points': points, 'optimal': {'threshold': best['threshold'], 'sensitivity': best['tpr'], 'specificity': 1 - best['fpr']},
+            'note': 'AUC 只反映该指标区分两组的能力，不能单独作为诊断依据；最佳切点由 Youden 指数给出，需在独立样本中验证。'}
 
 
 # ---------- 逻辑回归（OR） ----------

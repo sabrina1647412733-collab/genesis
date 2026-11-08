@@ -4,14 +4,16 @@ import './stats.css';
 
 type Column={name:string;type:'numeric'|'binary'|'categorical'|'datetime'|'empty';n:number;missing:number;levels?:{value:string;n:number}[]};
 type Dataset={id:string;name:string;filename:string;n_rows:number;n_columns:number;sha256:string;created_at:string|null};
-type Method='describe'|'compare'|'logistic'|'survival';
+type Method='describe'|'compare'|'logistic'|'survival'|'correlation'|'roc';
 
-const METHOD_LABEL:Record<Method,string>={describe:'描述性统计（Table 1）',compare:'组间比较',logistic:'逻辑回归（OR）',survival:'生存分析（KM / Cox）'};
+const METHOD_LABEL:Record<Method,string>={describe:'描述性统计（Table 1）',compare:'组间比较',logistic:'逻辑回归（OR）',survival:'生存分析（KM / Cox）',correlation:'相关性分析',roc:'ROC / AUC'};
 const METHOD_NOTE:Record<Method,string>={
  describe:'按分组输出连续变量的均值±标准差、中位数[IQR]与分类变量的 n(%)，不做插补。',
  compare:'连续结局自动选择 Welch t 或 Mann-Whitney；分类结局用卡方或 Fisher 精确检验。',
  logistic:'二分类结局的多因素逻辑回归，输出 OR 与 95% 置信区间；观察性数据只提示关联。',
  survival:'Kaplan-Meier 曲线 + log-rank 检验；两组时可估计 Cox 风险比 HR。',
+ correlation:'连续变量间的 Pearson 或 Spearman 相关，输出相关系数、P 值与矩阵热图。',
+ roc:'二分类结局的 ROC 曲线与 AUC（含 bootstrap 95% CI 与 Youden 最佳切点）。',
 };
 
 export default function StatsLab(){
@@ -24,6 +26,8 @@ export default function StatsLab(){
  const[group,setGroup]=useState('');
  const[predictors,setPredictors]=useState<string[]>([]);
  const[duration,setDuration]=useState('');
+ const[corrVars,setCorrVars]=useState<string[]>([]);
+ const[rocPredictor,setRocPredictor]=useState('');
  const[event,setEvent]=useState('');
  const[result,setResult]=useState<any>(null);
  const[busy,setBusy]=useState('');
@@ -40,7 +44,7 @@ export default function StatsLab(){
    const detail=await api('/api/stats/datasets/'+id);
    setCurrent({...detail,n_columns:(detail.columns||[]).length});
    setColumns(detail.columns||[]);
-   setGroupBy('');setOutcome('');setGroup('');setPredictors([]);setDuration('');setEvent('');
+   setGroupBy('');setOutcome('');setGroup('');setPredictors([]);setDuration('');setEvent('');setCorrVars([]);setRocPredictor('');
   }catch(e){setError((e as Error).message)}
  }
 
@@ -67,6 +71,8 @@ export default function StatsLab(){
    if(method==='compare'){payload={...payload,outcome,group,test:'auto'};url='/api/stats/compare'}
    if(method==='logistic'){payload={...payload,outcome,predictors};url='/api/stats/logistic'}
    if(method==='survival'){payload={...payload,duration,event,group:group||null};url='/api/stats/survival'}
+   if(method==='correlation'){payload={...payload,variables:corrVars};url='/api/stats/correlation'}
+   if(method==='roc'){payload={...payload,outcome,predictor:rocPredictor};url='/api/stats/roc'}
    setResult(await api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}));
   }catch(e){setError((e as Error).message)}finally{setBusy('')}
  }
@@ -75,7 +81,9 @@ export default function StatsLab(){
   method==='describe'||
   (method==='compare'&&!!outcome&&!!group)||
   (method==='logistic'&&!!outcome&&predictors.length>0)||
-  (method==='survival'&&!!duration&&!!event)
+  (method==='survival'&&!!duration&&!!event)||
+  (method==='correlation'&&corrVars.length>=2)||
+  (method==='roc'&&!!outcome&&!!rocPredictor)
  );
 
  return <section className="studio-page stats-page">
@@ -114,6 +122,13 @@ export default function StatsLab(){
           <label key={c.name}><input type="checkbox" checked={predictors.includes(c.name)} onChange={e=>setPredictors(v=>e.target.checked?[...v,c.name]:v.filter(x=>x!==c.name))}/><span>{c.name}</span><em>{c.type==='numeric'?'连续':c.type==='binary'?'二分类':'分类'}</em></label>)}
         </fieldset>
       </>}
+      {method==='correlation'&&<fieldset className="stats-checks"><legend>选择变量（至少 2 个）</legend>{numeric.map(c=>
+        <label key={c.name}><input type="checkbox" checked={corrVars.includes(c.name)} onChange={e=>setCorrVars(v=>e.target.checked?[...v,c.name]:v.filter(x=>x!==c.name))}/><span>{c.name}</span><em>连续</em></label>)}
+      </fieldset>}
+      {method==='roc'&&<>
+        <label>结局变量（0/1）<select value={outcome} onChange={e=>setOutcome(e.target.value)}><option value="">请选择</option>{binary.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+        <label>预测指标（连续）<select value={rocPredictor} onChange={e=>setRocPredictor(e.target.value)}><option value="">请选择</option>{numeric.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+      </>}
       {method==='survival'&&<>
         <label>随访时间<select value={duration} onChange={e=>setDuration(e.target.value)}><option value="">请选择</option>{numeric.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
         <label>事件指示（1=发生，0=删失）<select value={event} onChange={e=>setEvent(e.target.value)}><option value="">请选择</option>{binary.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
@@ -140,6 +155,10 @@ export default function StatsLab(){
   </div>
 
   {error&&<div role="alert" className="error"><strong>此次操作未完成</strong><p>{error}</p></div>}
+   {result&&<div className="stats-export"><button onClick={()=>{
+     const blob=new Blob([JSON.stringify({method,dataset:current?.name,sha256:current?.sha256,result},null,2)],{type:'application/json'});
+     const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='genesis-stats-'+method+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }}>导出本次分析结果 JSON ↓</button></div>}
    {result&&<StatsResult method={method} data={result}/>}
   </section>;
 }
@@ -147,9 +166,9 @@ export default function StatsLab(){
 function StatsResult({method,data}:{method:Method;data:any}){
  if(method==='describe'){
   return <section className="stats-result"><header><h2>描述性统计</h2><p>{data.n_rows} 行{data.group_by?` · 按「${data.group_by}」分组`:' · 全体'}</p></header>
-   <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>类型</th>{data.group_by?data.groups.map((g:string)=><th key={g}>{g}</th>):<th>总体</th>}</tr></thead>
+   <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>类型</th>{data.group_by?data.groups.map((g:string)=><th key={g}>{g}</th>):<th>总体</th>}{data.group_by&&data.groups.length===2&&<th>SMD</th>}</tr></thead>
     <tbody>{data.table.map((row:any)=><tr key={row.variable}><td>{row.variable}</td><td>{row.type==='numeric'?'连续':'分类'}</td>
-     {data.group_by?data.groups.map((g:string)=><td key={g}>{row.groups[g]?.display||'—'}</td>):<td>{row.overall?.display||'—'}</td>}</tr>)}</tbody></table></div>
+     {data.group_by?data.groups.map((g:string)=><td key={g}>{row.groups[g]?.display||'—'}</td>):<td>{row.overall?.display||'—'}</td>}{data.group_by&&data.groups.length===2&&<td>{row.smd==null?'—':row.smd.toFixed(3)}</td>}</tr>)}</tbody></table></div>
    <p className="stats-foot">{data.note}</p></section>;
  }
  if(method==='compare'){
@@ -166,6 +185,32 @@ function StatsResult({method,data}:{method:Method;data:any}){
    <ForestPlot terms={data.terms} max={max}/>
    <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>OR</th><th>95% CI</th><th>P</th></tr></thead>
     <tbody>{data.terms.map((t:any)=><tr key={t.term}><td>{t.term}</td><td>{t.or.toFixed(3)}</td><td>{t.ci_low.toFixed(3)} – {t.ci_high.toFixed(3)}</td><td>{t.p_value<0.001?'< 0.001':t.p_value.toFixed(3)}</td></tr>)}</tbody></table></div>
+   <p className="stats-foot">{data.note}</p></section>;
+ }
+ if(method==='correlation'){
+  const m=data.matrix;
+  return <section className="stats-result"><header><h2>相关性分析</h2><p>{data.method} · n = {data.n}</p></header>
+   <div className="corr-wrap"><table className="stats-table corr-matrix"><thead><tr><th></th>{m.labels.map((l:string)=><th key={l}>{l}</th>)}</tr></thead>
+    <tbody>{m.values.map((row:number[],i:number)=><tr key={i}><th>{m.labels[i]}</th>{row.map((v,j)=><td key={j} style={{background:`rgba(143,179,182,${Math.min(1,Math.abs(v))*.55})`}}>{v.toFixed(2)}</td>)}</tr>)}</tbody></table></div>
+   <div className="scroll"><table className="stats-table"><thead><tr><th>变量对</th><th>r</th><th>P</th></tr></thead>
+    <tbody>{data.pairs.map((p:any)=><tr key={p.x+'|'+p.y}><td>{p.x} × {p.y}</td><td>{p.r.toFixed(3)}</td><td>{p.p_value<0.001?'< 0.001':p.p_value.toFixed(3)}</td></tr>)}</tbody></table></div>
+   <p className="stats-foot">{data.note}</p></section>;
+ }
+ if(method==='roc'){
+  const W=560,H=460,pad=54;
+  const sx=(v:number)=>pad+v*(W-pad-24), sy=(v:number)=>H-pad-v*(H-pad-40);
+  return <section className="stats-result"><header><h2>ROC 曲线</h2><p>{data.method} · n = {data.n}（阳性 {data.positives} / 阴性 {data.negatives}）</p></header>
+   <div className="roc-flex"><svg className="stats-chart roc-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="ROC 曲线">
+    <line x1={pad} y1={H-pad} x2={W-24} y2={H-pad} stroke="#5d7b82"/><line x1={pad} y1={H-pad} x2={pad} y2={40} stroke="#5d7b82"/>
+    <line x1={pad} y1={H-pad} x2={W-24} y2={40} stroke="#5d7b82" strokeDasharray="5 5" opacity=".5"/>
+    <path d={data.points.map((p:any,i:number)=>`${i?'L':'M'}${sx(p.fpr).toFixed(1)} ${sy(p.tpr).toFixed(1)}`).join(' ')} fill="none" stroke="#9bc9cf" strokeWidth="2"/>
+    <circle cx={sx(1-data.optimal.specificity)} cy={sy(data.optimal.sensitivity)} r="4" fill="#c6a882"/>
+    {[0,.25,.5,.75,1].map(v=><g key={v}><text x={sx(v)} y={H-pad+18} fill="#7f97a3" fontSize="10" textAnchor="middle">{(v*100).toFixed(0)}%</text><text x={pad-8} y={sy(v)+4} fill="#7f97a3" fontSize="10" textAnchor="end">{(v*100).toFixed(0)}%</text></g>)}
+    <text x={(W)/2} y={H-10} fill="#8ba0a8" fontSize="11" textAnchor="middle">1 − 特异度（假阳性率）</text>
+    <text x="14" y={H/2} fill="#8ba0a8" fontSize="11" textAnchor="middle" transform={`rotate(-90 14 ${H/2})`}>灵敏度（真阳性率）</text>
+   </svg>
+   <div className="stats-kpis roc-kpis"><div>AUC<strong>{data.auc.toFixed(3)}</strong><small>95% CI {data.ci_low?.toFixed(3)}–{data.ci_high?.toFixed(3)}</small></div>
+    <div>最佳切点<strong>{data.optimal.threshold?.toFixed(3)}</strong><small>灵敏度 {(data.optimal.sensitivity*100).toFixed(1)}% · 特异度 {(data.optimal.specificity*100).toFixed(1)}%</small></div></div></div>
    <p className="stats-foot">{data.note}</p></section>;
  }
  return <section className="stats-result"><header><h2>生存分析</h2><p>{data.method} · n = {data.n} · 事件 {data.events}</p></header>

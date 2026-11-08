@@ -48,7 +48,7 @@ export default function Workbench({initialMode='genome',state,setState}:{initial
  const canRun=!busy&&hasInput&&preview.issues.length===0&&(!evolution||state.confirmed);
 
  return <section className={`studio-page sequence-studio${tab==='result'&&hasResult?' reading-result':''}`}>
-  <div className="research-heading"><div><h1>{evolution?'演化研究':'DNA 序列分析'}</h1><p>{evolution?'选择可比的同源序列，完成真实比对与无根基因树推断。':'加载参考数据或导入 FASTA，检查后运行并保存。'}</p></div><span className="evidence-label">{evolution?'模型推断 · 无 bootstrap':'实际序列计算'}</span></div>
+  <div className="research-heading"><div><h1>{evolution?'演化研究':'DNA 序列分析'}</h1><p>{evolution?'选择可比的同源序列，完成真实比对与无根基因树推断。':'加载参考数据或导入 FASTA，检查后运行并保存。'}</p></div><span className="evidence-label">{evolution?'模型推断 · bootstrap 支持度':'实际序列计算'}</span></div>
   <div className="studio-viewbar"><div className="workspace-switch"><button className={tab==='input'?'active':''} aria-pressed={tab==='input'} onClick={()=>setTab('input')}>输入序列</button><button disabled={!hasResult} className={tab==='result'?'active':''} aria-pressed={tab==='result'} onClick={()=>setTab('result')}>查看结果</button></div><div className="analysis-switch" role="group" aria-label="分析类型"><button className={evolution?'':'active'} aria-pressed={!evolution} onClick={()=>switchMode('genome')}>统计与质量检查</button><button className={evolution?'active':''} aria-pressed={evolution} onClick={()=>switchMode('evolution')}>比对与演化</button></div></div>
   {tab==='input'||!state.result?<fieldset className="sequence-shell" disabled={!!busy}>
    <aside className="sequence-rail" aria-label="数据与最近实验">
@@ -88,7 +88,7 @@ export default function Workbench({initialMode='genome',state,setState}:{initial
      <div><dt>方法</dt><dd>{evolution?'MAFFT → p-distance → 无根 NJ':'长度、GC%、A/C/G/T/N 计数'}</dd></div>
      <div><dt>归档</dt><dd>输入、参数、软件版本及结果文件</dd></div>
     </dl>
-    <p className="side-note">{evolution?'算法不能自动证明同源性。单基因树不等于完整物种树；无外群时不推断演化方向，未做 bootstrap。':'GC 分母只计 A/C/G/T，N 单独统计；碱基组成不能证明来源或测序质量。'}</p>
+    <p className="side-note">{evolution?'算法不能自动证明同源性。单基因树不等于完整物种树；无外群时不推断演化方向；节点数值为列重抽样 bootstrap 支持率。':'GC 分母只计 A/C/G/T，N 单独统计；碱基组成不能证明来源或测序质量。'}</p>
     <details className="side-details"><summary>已保存序列与归档项目</summary><ProjectPicker value={activeProject?.id||''} onChange={project=>patch({project})}/><SequenceLibrary onLoad={change}/></details>
    </aside>
   </fieldset>:state.result&&<div className="scientific-stage research-primary"><div className="result-edit-entry"><button onClick={()=>setTab('input')}>← 修改输入与参数</button></div><Results result={state.result}/></div>}

@@ -123,3 +123,38 @@ def test_read_endpoints_public_but_upload_requires_login():
     anon = TestClient(app)
     # 数据集列表是读操作，未登录也可访问
     assert anon.get('/api/stats/datasets').status_code == 200
+
+
+def test_table1_includes_smd(client):
+    rows = [{'group': 'A' if i < 20 else 'B', 'age': 40 + i} for i in range(40)]
+    dataset = _upload(client, rows)
+    body = client.post('/api/stats/describe', json={'dataset_id': dataset['id'], 'group_by': 'group'}).json()
+    age = next(row for row in body['table'] if row['variable'] == 'age')
+    assert 'smd' in age and age['smd'] is not None and age['smd'] > 1
+
+
+def test_correlation_pearson_and_spearman(client):
+    rng = np.random.default_rng(3)
+    x = rng.normal(0, 1, 60)
+    rows = [{'x': float(x[i]), 'y': float(2 * x[i] + rng.normal(0, .2)), 'z': float(rng.normal())} for i in range(60)]
+    dataset = _upload(client, rows)
+    body = client.post('/api/stats/correlation', json={'dataset_id': dataset['id'], 'variables': ['x', 'y', 'z']}).json()
+    assert body['n'] == 60 and len(body['pairs']) == 3
+    pair = next(p for p in body['pairs'] if {p['x'], p['y']} == {'x', 'y'})
+    assert pair['r'] > 0.9 and pair['p_value'] < 0.001
+    assert len(body['matrix']['labels']) == 3
+
+
+def test_roc_auc(client):
+    rng = np.random.default_rng(5)
+    rows = []
+    for _ in range(160):
+        marker = float(rng.normal(0, 1))
+        risk = 1 / (1 + np.exp(-(1.6 * marker)))
+        rows.append({'marker': marker, 'disease': int(rng.random() < risk)})
+    dataset = _upload(client, rows)
+    body = client.post('/api/stats/roc', json={'dataset_id': dataset['id'], 'outcome': 'disease', 'predictor': 'marker'}).json()
+    assert 0.5 <= body['auc'] <= 1
+    assert body['ci_low'] <= body['auc'] <= body['ci_high']
+    assert body['optimal']['sensitivity'] >= 0 and body['optimal']['specificity'] >= 0
+    assert len(body['points']) > 2
