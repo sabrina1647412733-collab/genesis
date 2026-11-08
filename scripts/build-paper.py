@@ -222,6 +222,11 @@ SECTIONS.append(('3 结果', [
     '斑胸草雀与秃鼻乌鸦聚为一簇，支持率为 100%；鸵鸟单独位于最外侧。'
     '该拓扑结构与鸟类已知的系统发育关系一致：鸡与鸭同属 Galloanserae，斑胸草雀与秃鼻乌鸦同属 Passeriformes（Neoaves），'
     '而鸵鸟属于古颚类，是今颚类的外群。',
+    '3.5 平台界面与操作流程',
+    'GENESIS 的界面围绕「输入—校验—运行—归档」四个环节设计。序列分析页（图 4）左侧为输入概览与最近实验，'
+    '中部为 FASTA 编辑区与碱基条带预览，右侧为运行参数、输入限制与科学边界说明；运行完成后进入结果页（图 5），'
+    '展示比对长度、有效位点、保守/变异位点、bootstrap 支持度及可导出的系统发育树；研究成果页（图 6）按时间列出全部实验记录，'
+    '任一历史结果均可重新打开。界面所显示的数值全部来自后端实际计算，前端不做模拟或近似。',
 ]))
 
 SECTIONS.append(('4 讨论', [
@@ -311,7 +316,7 @@ set_east_asia(run, '黑体')
 info = doc.add_paragraph()
 info.alignment = WD_ALIGN_PARAGRAPH.CENTER
 info.paragraph_format.first_line_indent = Cm(0)
-info.add_run('姓名：____________　　学号：____________　　院系/专业：____________').font.size = Pt(10.5)
+info.add_run('苏钦晨　　学号：102400126　　福州大学').font.size = Pt(10.5)
 date = doc.add_paragraph()
 date.alignment = WD_ALIGN_PARAGRAPH.CENTER
 date.paragraph_format.first_line_indent = Cm(0)
@@ -377,6 +382,20 @@ for text, paragraphs in SECTIONS:
         if text.startswith('3 结果') and para.startswith('3.4 系统发育关系'):
             doc.add_picture(str(OUT / 'fig1_tree.png'), width=Cm(15.5))
             doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if text.startswith('3 结果') and para.startswith('GENESIS 的界面'):
+            for file, caption in [
+                ('fig4_ui_sequence.png', '图4　GENESIS 序列分析界面（左侧输入概览、中部序列编辑、右侧运行参数）'),
+                ('fig5_ui_evolution.png', '图5　演化分析结果页（工具条给出比对长度、有效位点与 bootstrap 支持度）'),
+                ('fig6_ui_results.png', '图6　研究成果归档页（按项目查看历史实验并可重新打开）'),
+            ]:
+                doc.add_picture(str(OUT / file), width=Cm(15.5))
+                doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+                cap = doc.add_paragraph()
+                cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                cap.paragraph_format.first_line_indent = Cm(0)
+                cap.paragraph_format.space_after = Pt(8)
+                run = cap.add_run(caption)
+                run.font.size = Pt(9)
 
 heading('参考文献')
 for i, ref in enumerate(REFERENCES, 1):
