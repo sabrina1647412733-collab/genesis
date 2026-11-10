@@ -411,20 +411,6 @@ for i, ref in enumerate(REFERENCES, 1):
     for run in p.runs:
         run.font.size = Pt(9)
 
-heading('附录 C　网站使用说明')
-for line in [
-    '（1）访问：浏览器打开 http://47.114.60.34:8000，使用课程提供的访问密码登录；首次使用可注册账号，第一个注册账号为管理员。',
-    '（2）序列分析：点击「序列分析」→「加载鸟类 COX1」载入 5 条 NCBI RefSeq 参考序列（也可导入自己的 FASTA）→ 勾选「已检查输入与来源」→ 运行序列统计；切换到「比对与演化」可运行 MAFFT 比对、p-distance 与邻接法建树，节点数字为 200 次 bootstrap 支持率。',
-    '（3）恐龙档案馆：按七个类群浏览 99 条档案，可在「标本影像 / 类群线稿 / 3D 骨架展品」之间切换，并查看资料来源与不确定性说明。',
-    '（4）虚拟重建：提供古 DNA 损伤的教学模拟与多条件对比实验，页面明确标注为模拟，不代表真实恐龙 DNA。',
-    '（5）研究成果：按项目查看历史实验，可重新打开任一结果；支持导出统计 CSV、Newick 树文件、比对 FASTA 与完整实验 JSON。',
-    '（6）统计分析：上传 CSV 样本表后，可做描述性统计（Table 1，含 SMD）、组间比较（含正态性与方差齐性检验）、多指标比较（FDR 校正）、逻辑回归（OR 与森林图）、生存分析（KM / log-rank / Cox）、相关性分析与 ROC/AUC。',
-    '（7）复现论文结果：加载「鸟类 COX1」后先运行序列统计、再运行比对与演化，即可得到本文表 1、表 2、图 1–3 的全部数值；输入 FASTA 的 SHA256 见附录 A。',
-]:
-    item = doc.add_paragraph(line)
-    item.paragraph_format.first_line_indent = Cm(0)
-    item.paragraph_format.space_after = Pt(3)
-
 heading('附录 A　复现步骤')
 for line in [
     '1. 在 GENESIS「序列分析」页加载「鸟类 COX1」数据集（5 条，NCBI RefSeq）。',
@@ -441,6 +427,21 @@ heading('附录 B　数据可用性')
 p = doc.add_paragraph('全部序列来自 NCBI RefSeq 公共数据库，accession 见表 1；分析代码与参数随 GENESIS 项目归档。'
                       '本文所有统计量均由上述真实序列计算得到，未使用模拟或合成数据。')
 p.paragraph_format.first_line_indent = Cm(0)
+
+heading('附录 C　网站使用说明')
+for line in [
+    '（1）访问：浏览器打开 http://47.114.60.34:8000，使用课程提供的访问密码登录；首次使用可注册账号，第一个注册账号为管理员。',
+    '（2）序列分析：点击「序列分析」→「加载鸟类 COX1」载入 5 条 NCBI RefSeq 参考序列（也可导入自己的 FASTA）→ 勾选「已检查输入与来源」→ 运行序列统计；切换到「比对与演化」可运行 MAFFT 比对、p-distance 与邻接法建树，节点数字为 200 次 bootstrap 支持率。',
+    '（3）恐龙档案馆：按七个类群浏览 99 条档案，可在「标本影像 / 类群线稿 / 3D 骨架展品」之间切换，并查看资料来源与不确定性说明。',
+    '（4）虚拟重建：提供古 DNA 损伤的教学模拟与多条件对比实验，页面明确标注为模拟，不代表真实恐龙 DNA。',
+    '（5）研究成果：按项目查看历史实验，可重新打开任一结果；支持导出统计 CSV、Newick 树文件、比对 FASTA 与完整实验 JSON。',
+    '（6）统计分析：上传 CSV 样本表后，可做描述性统计（Table 1，含 SMD）、组间比较（含正态性与方差齐性检验）、多指标比较（FDR 校正）、逻辑回归（OR 与森林图）、生存分析（KM / log-rank / Cox）、相关性分析与 ROC/AUC。',
+    '（7）复现论文结果：加载「鸟类 COX1」后先运行序列统计、再运行比对与演化，即可得到本文表 1、表 2、图 1–3 的全部数值；输入 FASTA 的 SHA256 见附录 A。',
+]:
+    item = doc.add_paragraph(line)
+    item.paragraph_format.first_line_indent = Cm(0)
+    item.paragraph_format.space_after = Pt(3)
+
 
 docx_path = OUT / 'GENESIS-COX1-论文-20261108.docx'
 doc.save(docx_path)

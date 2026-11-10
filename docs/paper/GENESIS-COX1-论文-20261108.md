@@ -69,6 +69,18 @@ GENESIS 的界面围绕「输入—校验—运行—归档」四个环节设计
 5. Saitou N, Nei M. The neighbor-joining method: a new method for reconstructing phylogenetic trees[J]. Molecular Biology and Evolution, 1987, 4(4): 406–425.
 6. Tamura K, Stecher G, Kumar S. MEGA11: Molecular Evolutionary Genetics Analysis version 11[J]. Molecular Biology and Evolution, 2021, 38(7): 3022–3027.
 
+## 附录 A　复现步骤
+1. 加载「鸟类 COX1」数据集
+2. 运行序列统计
+3. 运行比对与演化（MAFFT 7.526 / p-distance / NJ / 200 次 bootstrap）
+4. 导出 Newick、比对 FASTA、距离 CSV 与实验 JSON
+
+输入 FASTA SHA256：`aea85a05f95212fc20f9ad4a44b8fd899803de1d3ba4dd172ac7fc2acd9cd5a4`
+
+## 附录 B　数据可用性
+
+全部序列来自 NCBI RefSeq 公共数据库，accession 见表 1；分析代码与参数随 GENESIS 项目归档。本文所有统计量均由上述真实序列计算得到，未使用模拟或合成数据。
+
 ## 附录 C　网站使用说明
 
 网站地址：http://47.114.60.34:8000
@@ -79,11 +91,3 @@ GENESIS 的界面围绕「输入—校验—运行—归档」四个环节设计
 4. 虚拟重建：教学模拟，不代表真实恐龙 DNA。
 5. 研究成果：查看历史实验，导出 CSV / Newick / 比对 FASTA / JSON。
 6. 统计分析：上传 CSV，可做 Table 1、组间比较、FDR、逻辑回归、生存分析与 ROC。
-
-## 附录 A　复现步骤
-1. 加载「鸟类 COX1」数据集
-2. 运行序列统计
-3. 运行比对与演化（MAFFT 7.526 / p-distance / NJ / 200 次 bootstrap）
-4. 导出 Newick、比对 FASTA、距离 CSV 与实验 JSON
-
-输入 FASTA SHA256：`aea85a05f95212fc20f9ad4a44b8fd899803de1d3ba4dd172ac7fc2acd9cd5a4`
