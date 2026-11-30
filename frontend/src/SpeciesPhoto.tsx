@@ -41,6 +41,15 @@ function lookup(scientificName: string): Photo | null {
 
 export const hasSpeciesPhoto = (name: string) => lookup(name) !== null;
 
+export function speciesPhotoRank(scientificName: string): number {
+  const curatedIdx = verified.findIndex((entry: any) => entry.species === scientificName);
+  if (curatedIdx !== -1) return 200 - curatedIdx;
+  const exact = gbifPhotos[scientificName];
+  const genus = scientificName.split(' ')[0];
+  if (exact || Object.keys(gbifPhotos).some((k) => k.split(' ')[0] === genus)) return 100;
+  return 0;
+}
+
 export default function SpeciesPhoto({scientificName,compact=false,clade}:{scientificName:string;compact?:boolean;clade?:string|null}){
  const item = lookup(scientificName);
  const [open,setOpen]=useState(false),[failed,setFailed]=useState(false);

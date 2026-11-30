@@ -1,5 +1,5 @@
 import {lazy,Suspense,useEffect,useMemo,useState} from 'react';
-import SpeciesPhoto,{hasSpeciesPhoto} from './SpeciesPhoto';
+import SpeciesPhoto,{hasSpeciesPhoto,speciesPhotoRank} from './SpeciesPhoto';
 import CladeDrawing from './CladeDrawing';
 import museumReferences from './data/museum-references.json';
 const ExhibitViewer=lazy(()=>import('./ExhibitViewer'));
@@ -65,7 +65,7 @@ export default function Archive({openResearch}:{openResearch?:()=>void}){
 
  const filtered=useMemo(()=>{
   const needle=q.trim().toLowerCase();
-  return rows.filter(r=>{
+  const matched=rows.filter(r=>{
    if(clade!=='全部'&&r.clade!==clade)return false;
    if(period!=='全部'&&r.evolutionary_period!==period)return false;
    if(region!=='全部'&&r.region!==region)return false;
@@ -73,11 +73,14 @@ export default function Archive({openResearch}:{openResearch?:()=>void}){
    if(!needle)return true;
    return [r.scientific_name,r.common_name,r.taxonomy,r.region,r.description].join(' ').toLowerCase().includes(needle);
   });
+  return [...matched].sort((a,b)=>speciesPhotoRank(b.scientific_name)-speciesPhotoRank(a.scientific_name));
  },[rows,q,clade,period,region,rank]);
+
+ const photoCount=useMemo(()=>filtered.filter(r=>hasSpeciesPhoto(r.scientific_name)).length,[filtered]);
 
  useEffect(()=>{
   if(!filtered.length){setSelected(null);return}
-  if(!filtered.some(r=>r.id===selected))setSelected((filtered.find(r=>r.scientific_name==='Tyrannosaurus rex')||filtered[0]).id);
+  if(!filtered.some(r=>r.id===selected))setSelected(filtered[0].id);
  },[filtered,selected]);
 
  useEffect(()=>{setView('photo')},[selected]);
@@ -88,7 +91,7 @@ export default function Archive({openResearch}:{openResearch?:()=>void}){
 
  return <section className="studio-page exhibit-studio">
   <div className="research-heading"><div><h1>恐龙档案馆</h1><p>从化石与形态资料理解研究对象，资料来源和不确定性随档案保留。</p></div><span className="evidence-label">无可靠直接恐龙 DNA</span></div>
-  <div className="exhibit-directory-line"><span>{busy?'正在读取物种档案…':`${rows.length} 条档案 · ${filtered.length} 条匹配`}{activeFilters>0&&` · 已应用 ${activeFilters} 项筛选`}</span><button aria-haspopup="dialog" onClick={()=>setDirectory(true)}>切换恐龙 / 目录与筛选</button></div>
+  <div className="exhibit-directory-line"><span>{busy?'正在读取物种档案…':`${rows.length} 条档案 · ${filtered.length} 条匹配${photoCount>0?` · ${photoCount} 条含标本影像`:''}`}{activeFilters>0&&` · 已应用 ${activeFilters} 项筛选`}</span><button aria-haspopup="dialog" onClick={()=>setDirectory(true)}>切换恐龙 / 目录与筛选</button></div>
   <ul className="exhibit-clade-strip" aria-label="分类目录"><li><button className={clade==='全部'?'active':''} aria-pressed={clade==='全部'} onClick={()=>setClade('全部')}>全部档案<b>{rows.length}</b></button></li>{CLADES.map(name=><li key={name}><button className={clade===name?'active':''} aria-pressed={clade===name} disabled={!cladeCounts.get(name)} onClick={()=>setClade(name)}>{name}<b>{cladeCounts.get(name)||0}</b></button></li>)}</ul>
   {error&&<div role="alert" className="archive-status archive-error"><p>{error}</p><button onClick={()=>setRetry(n=>n+1)}>重新加载</button></div>}
    {current?<div className="archive-exhibition">
@@ -119,7 +122,7 @@ export default function Archive({openResearch}:{openResearch?:()=>void}){
   <p className="archive-footnote">化石照片可能包含修复、装架或复制部分，说明与授权见图片详情。年代和分布为概述，引用前请核查原始资料。</p>
   {directory&&<ResearchDrawer title="恐龙目录" onClose={()=>setDirectory(false)}><label className="field-block">类群<select aria-label="筛选类群" value={clade} onChange={e=>setClade(e.target.value)}><option value="全部">全部档案</option>{CLADES.map(name=><option key={name} value={name}>{name} / {cladeCounts.get(name)||0}</option>)}</select></label><p className="archive-rank-note">属级 {rankCounts.genus} / 种级 {rankCounts.species} · {filtered.length} 条匹配</p>   <div className="archive-catalogue">
     <div className="archive-filters"><label className="archive-search"><span>搜索（中英文名称 / 分类 / 产地）</span><input aria-label="搜索恐龙中英文名称、分类或产地" placeholder="例如：霸王龙 / Tyrannosaurus / 蒙古" value={q} onChange={e=>setQ(e.target.value)}/></label><div className="archive-selects"><label>时期<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="全部">全部</option>{periods.map(p=><option key={p} value={p}>{p}</option>)}</select></label><label>分布<select value={region} onChange={e=>setRegion(e.target.value)}><option value="全部">全部</option>{regions.map(p=><option key={p} value={p}>{p}</option>)}</select></label><label>层级<select value={rank} onChange={e=>setRank(e.target.value)}><option value="全部">全部</option><option value="genus">属级</option><option value="species">种级</option></select></label>{activeFilters>0&&<button className="archive-reset" onClick={reset}>清除筛选</button>}</div><span className="archive-match-count">{filtered.length} 条匹配</span></div>
-    <ul className="archive-rows" aria-label="恐龙档案列表">{filtered.map(item=><li key={item.id}><button className={item.id===selected?'active':''} aria-current={item.id===selected?'true':undefined} onClick={()=>{setSelected(item.id);setDirectory(false)}}><span className="archive-row-name"><strong>{item.common_name||item.scientific_name}</strong><i>{item.scientific_name}</i></span><span className="archive-row-meta">{item.clade||'未分类'} · {item.evolutionary_period||'时期待核'} · {item.region||'产地待核'}</span><span className={`archive-badge ${item.taxon_rank}`}>{RANK_LABEL[item.taxon_rank]||item.taxon_rank}</span></button></li>)}</ul>
+    <ul className="archive-rows" aria-label="恐龙档案列表">{filtered.map(item=><li key={item.id}><button className={item.id===selected?'active':''} aria-current={item.id===selected?'true':undefined} onClick={()=>{setSelected(item.id);setDirectory(false)}}><span className="archive-row-name"><strong>{item.common_name||item.scientific_name}</strong><i>{item.scientific_name}</i></span><span className="archive-row-meta">{item.clade||'未分类'} · {item.evolutionary_period||'时期待核'} · {item.region||'产地待核'}</span><span className="archive-row-tags">{hasSpeciesPhoto(item.scientific_name)&&<span className="has-photo-tag">影像</span>}<span className={`archive-badge ${item.taxon_rank}`}>{RANK_LABEL[item.taxon_rank]||item.taxon_rank}</span></span></button></li>)}</ul>
    </div>
 {!filtered.length&&<p>没有匹配的档案，请调整搜索与筛选。</p>}</ResearchDrawer>}
  </section>;
