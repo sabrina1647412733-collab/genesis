@@ -71,7 +71,7 @@ export default function Workbench({initialMode='genome',state,setState}:{initial
    </aside>
 
    <div className="sequence-main">
-    <div className="sequence-sourcebar"><div className="input-actions"><button onClick={sample}>加载鸟类 COX1 ↗</button><label className="file-label">导入 FASTA<input aria-label="上传 FASTA" type="file" accept=".fa,.fasta,.fna,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label></div><span>{preview.records.length} 条序列 / {total.toLocaleString()} bp</span></div>
+    <div className="sequence-sourcebar"><div className="input-actions"><button onClick={sample}>加载鸟类 COX1 ↗</button><label className="editorial-upload-btn"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6M2.5 12.5h11"/></svg><span>导入 FASTA 文件</span><input aria-label="上传 FASTA" type="file" accept=".fa,.fasta,.fna,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label></div><span>{preview.records.length} 条序列 / {total.toLocaleString()} bp</span></div>
     <p className="source-caption">{state.manifest?`真实参考数据 · NCBI RefSeq · ${state.manifest.records.length} 条现代鸟类 COX1`:'用户输入 · 序列来源尚未核验'}</p>
     <label className="editor-label" htmlFor="fasta-editor">FASTA 序列<span>{recordCount} 条标题</span></label>
     <textarea id="fasta-editor" aria-label="FASTA 序列" value={state.fasta} onChange={e=>change(e.target.value)} placeholder={'>序列标题\nACGT…'} spellCheck={false}/>

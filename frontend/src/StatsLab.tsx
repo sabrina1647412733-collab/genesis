@@ -98,7 +98,7 @@ export default function StatsLab(){
     <h2>数据集</h2>
     <div className="stats-upload">
      <label>数据集名称（可选）<input value={uploadName} onChange={e=>setUploadName(e.target.value)} placeholder="例如：队列基线表"/></label>
-     <label className="file-label">上传 CSV<input ref={fileRef} type="file" accept=".csv,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label>
+     <label className="editorial-dropzone"><strong>点击或拖入 CSV 样本表</strong><small>支持 UTF-8 编码，≤ 2 MB / 5000 行</small><input ref={fileRef} type="file" accept=".csv,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label>
      <p className="stats-hint">UTF-8 编码，≤2 MB / 5000 行；第一行为列名。文件哈希会随数据集保存。</p>
     </div>
     {datasets.length?<ul className="stats-datasets">{datasets.map(d=><li key={d.id}>
@@ -176,17 +176,38 @@ export default function StatsLab(){
 function StatsResult({method,data}:{method:Method;data:any}){
  if(method==='batch'){
   return <section className="stats-result"><header><h2>多指标比较 · FDR 校正</h2><p>分组：{data.group} · 共 {data.n_outcomes} 个指标</p></header>
-   <div className="scroll"><table className="stats-table"><thead><tr><th>指标</th><th>检验方法</th><th>n</th><th>P（原始）</th><th>q（FDR）</th></tr></thead>
-    <tbody>{data.rows.map((r:any)=><tr key={r.outcome} className={r.p_adjusted!=null&&r.p_adjusted<0.05?'sig-row':''}><td>{r.outcome}</td><td>{r.method||'—'}</td><td>{r.n??'—'}</td>
-      <td>{r.p_value==null?'—':r.p_value<0.001?'< 0.001':r.p_value.toFixed(3)}</td>
-      <td>{r.p_adjusted==null?'—':r.p_adjusted<0.001?'< 0.001':r.p_adjusted.toFixed(3)}</td></tr>)}</tbody></table></div>
+   <div className="scroll"><table className="stats-table"><thead><tr><th>指标</th><th>检验方法</th><th className="num">n</th><th className="num">P（原始）</th><th className="num">q（FDR）</th></tr></thead>
+    <tbody>{data.rows.map((r:any)=><tr key={r.outcome} className={r.p_adjusted!=null&&r.p_adjusted<0.05?'sig-row':''}><td>{r.outcome}</td><td>{r.method||'—'}</td><td className="num">{r.n??'—'}</td>
+      <td className="num">{r.p_value==null?'—':r.p_value<0.001?'< 0.001':r.p_value.toFixed(3)}</td>
+      <td className="num">{r.p_adjusted==null?'—':r.p_adjusted<0.001?'< 0.001':r.p_adjusted.toFixed(3)}</td></tr>)}</tbody></table></div>
    <p className="stats-foot">{data.note}</p></section>;
  }
  if(method==='describe'){
-  return <section className="stats-result"><header><h2>描述性统计</h2><p>{data.n_rows} 行{data.group_by?` · 按「${data.group_by}」分组`:' · 全体'}</p></header>
-   <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>类型</th>{data.group_by?data.groups.map((g:string)=><th key={g}>{g}</th>):<th>总体</th>}{data.group_by&&data.groups.length===2&&<th>SMD</th>}</tr></thead>
-    <tbody>{data.table.map((row:any)=><tr key={row.variable}><td>{row.variable}</td><td>{row.type==='numeric'?'连续':'分类'}</td>
-     {data.group_by?data.groups.map((g:string)=><td key={g}>{row.groups[g]?.display||'—'}</td>):<td>{row.overall?.display||'—'}</td>}{data.group_by&&data.groups.length===2&&<td>{row.smd==null?'—':row.smd.toFixed(3)}</td>}</tr>)}</tbody></table></div>
+  const parseLevels=(s?:string):Map<string,string>=>{
+   const m=new Map<string,string>();
+   if(!s||!s.includes(';'))return m;
+   for(const part of s.split(';')){
+    const trimmed=part.trim();
+    const idx=trimmed.indexOf(' ');
+    if(idx>0)m.set(trimmed.slice(0,idx),trimmed.slice(idx+1).trim());
+   }
+   return m;
+  };
+  return <section className="stats-result"><header><h2>描述性统计（Table 1）</h2><p>{data.n_rows} 行{data.group_by?` · 按「${data.group_by}」分组`:' · 全体'}</p></header>
+   <div className="scroll"><table className="stats-table"><thead><tr><th>变量</th><th>类型</th>{data.group_by?data.groups.map((g:string)=><th key={g} className="num">{g}</th>):<th className="num">总体</th>}{data.group_by&&data.groups.length===2&&<th className="num">SMD</th>}</tr></thead>
+    <tbody>{data.table.flatMap((row:any)=>{
+     const isCat=row.type!=='numeric';
+     const groupMaps:Map<string,string>[]=data.group_by?data.groups.map((g:string)=>parseLevels(row.groups[g]?.display)):[parseLevels(row.overall?.display)];
+     const levelKeys:string[]=isCat?[...new Set(groupMaps.flatMap((m)=>Array.from(m.keys())))]:[];
+     if(isCat&&levelKeys.length>1){
+      return [
+       <tr key={row.variable} className="cat-parent"><td>{row.variable}</td><td>分类</td>{data.group_by?data.groups.map((g:string)=><td key={g} className="num"></td>):<td className="num"></td>}{data.group_by&&data.groups.length===2&&<td className="num">{row.smd==null?'—':row.smd.toFixed(3)}</td>}</tr>,
+       ...levelKeys.map((lv:string)=><tr key={`${row.variable}-${lv}`} className="cat-sub"><td>{lv}</td><td></td>{groupMaps.map((m:Map<string,string>,idx:number)=><td key={idx} className="num">{m.get(lv)||'0 (0.0%)'}</td>)}{data.group_by&&data.groups.length===2&&<td className="num"></td>}</tr>)
+      ];
+     }
+     return [<tr key={row.variable}><td>{row.variable}</td><td>{row.type==='numeric'?'连续':'分类'}</td>
+      {data.group_by?data.groups.map((g:string)=><td key={g} className="num">{row.groups[g]?.display||'—'}</td>):<td className="num">{row.overall?.display||'—'}</td>}{data.group_by&&data.groups.length===2&&<td className="num">{row.smd==null?'—':row.smd.toFixed(3)}</td>}</tr>];
+    })}</tbody></table></div>
    <p className="stats-foot">{data.note}</p></section>;
  }
  if(method==='compare'){

@@ -10,7 +10,9 @@ import './research.css';
 import './unified.css';
 import './interface.css';
 import './studio.css';
+import './editorial.css';
 import {pages,parseResearchHash,type ResearchMode} from './navigation';
+import {useTheme} from './theme';
 // 重页面按需加载：首屏只带首页所需的代码
 const Workbench=lazy(()=>import('./Workbench'));
 const Archive=lazy(()=>import('./Archive'));
@@ -47,6 +49,7 @@ class ErrorBoundary extends Component<BoundaryProps,BoundaryState>{
 
 function App({user,allowSignup,onLogin,onLogout}:{user:AuthUser|null;allowSignup:boolean;onLogin:()=>void;onLogout:()=>void}){
  const{project,loading:projectLoading}=useResearch();
+ const{theme,toggle:toggleTheme}=useTheme();
  const initial=parseResearchHash(location.hash);
  const[page,setPage]=useState(initial.page);
  const[jobId,setJobId]=useState(initial.jobId);
@@ -56,7 +59,7 @@ function App({user,allowSignup,onLogin,onLogout}:{user:AuthUser|null;allowSignup
  const navigate=(value:string)=>{setPage(value);location.hash=value;window.scrollTo({top:0,behavior:'instant'})};
  useEffect(()=>{document.title=titles[page]||titles[pages[0]]},[page]);
  useEffect(()=>{const sync=()=>{const route=parseResearchHash(location.hash);setPage(route.page);setJobId(route.jobId);setMode(route.mode)};window.addEventListener('hashchange',sync);sync();return()=>window.removeEventListener('hashchange',sync)},[]);
- return <div className={page===pages[0]?'app-shell core-page genesis-interface':'app-shell open-research genesis-interface'}><header><a className="brand" href="#" onClick={()=>navigate(pages[0])}><svg viewBox="0 0 24 30" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><path d="M3 1c0 7 18 7 18 14S3 22 3 29M21 1c0 7-18 7-18 14s18 7 18 14"/><path d="M6 5h12M4 14h16M6 25h12M8 9h8M8 21h8" opacity=".5"/></svg>GENESIS</a><span>史前基因组研究平台</span><div className="header-account">{user?<UserMenu user={user} onLogout={onLogout}/>:<button className="header-login" onClick={onLogin}>{allowSignup?'登录 / 注册':'登录'}</button>}</div></header><nav aria-label="主要导航">{pages.map(x=><button aria-current={page===x?'page':undefined} className={page===x?'active':''} onClick={()=>navigate(x)} key={x}>{x}</button>)}</nav><main><Suspense fallback={pageFallback}>{page===pages[0]?<Core navigate={i=>navigate(pages[i])}/>:<><ResearchContextBar open={()=>navigate(pages[5])}/><fieldset className="research-route-fields" disabled={projectLoading}>{page===pages[1]?<Workbench initialMode={mode||'genome'} state={state} setState={setState}/>:page===pages[2]?<Archive openResearch={()=>navigate(pages[5])}/>:page===pages[3]?<ReconstructionLab key={project?.id||'unassigned'}/>:page===pages[4]?<ResearchArchive initialJobId={jobId}/>:page===pages[6]?<StatsLab/>:<ResearchWorkspace navigate={i=>navigate(pages[i])}/>}</fieldset></>}</Suspense></main><footer>GENESIS / 史前生命基因与演化研究中心 <span>可复现 · 可追溯 · 尊重证据</span></footer></div>;
+ return <div className={page===pages[0]?'app-shell core-page genesis-interface':'app-shell open-research genesis-interface'}><header><a className="brand" href="#" onClick={()=>navigate(pages[0])}><svg viewBox="0 0 24 30" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><path d="M3 1c0 7 18 7 18 14S3 22 3 29M21 1c0 7-18 7-18 14s18 7 18 14"/><path d="M6 5h12M4 14h16M6 25h12M8 9h8M8 21h8" opacity=".5"/></svg>GENESIS</a><span>史前基因组研究平台</span><div className="header-controls"><button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme==='dark'?'切换至白昼图录模式':'切换至暗夜仪器模式'} title={theme==='dark'?'切换至白昼图录模式':'切换至暗夜仪器模式'}>{theme==='dark'?<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>:<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7Z"/></svg>}<span>{theme==='dark'?'图录':'暗夜'}</span></button><div className="header-account">{user?<UserMenu user={user} onLogout={onLogout}/>:<button className="header-login" onClick={onLogin}>{allowSignup?'登录 / 注册':'登录'}</button>}</div></div></header><nav aria-label="主要导航">{pages.map(x=><button aria-current={page===x?'page':undefined} className={page===x?'active':''} onClick={()=>navigate(x)} key={x}>{x}</button>)}</nav><main><Suspense fallback={pageFallback}>{page===pages[0]?<Core navigate={i=>navigate(pages[i])}/>:<><ResearchContextBar open={()=>navigate(pages[5])}/><fieldset className="research-route-fields" disabled={projectLoading}>{page===pages[1]?<Workbench initialMode={mode||'genome'} state={state} setState={setState}/>:page===pages[2]?<Archive openResearch={()=>navigate(pages[5])}/>:page===pages[3]?<ReconstructionLab key={project?.id||'unassigned'}/>:page===pages[4]?<ResearchArchive initialJobId={jobId}/>:page===pages[6]?<StatsLab/>:<ResearchWorkspace navigate={i=>navigate(pages[i])}/>}</fieldset></>}</Suspense></main><footer>GENESIS / 史前生命基因与演化研究中心 <span>可复现 · 可追溯 · 尊重证据</span></footer></div>;
 }
 
 
