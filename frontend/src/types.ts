@@ -14,10 +14,24 @@ export type Source = {
   length: number;
 };
 export type Manifest = { title: string; classification: string; records: Source[] };
+export type DistanceModel = 'p-distance' | 'jc69' | 'k2p';
+export type OrfQc = {
+  genetic_code: string;
+  best_frame: number | null;
+  aa_length: number;
+  internal_stops: number | null;
+  status: 'pass' | 'warning' | 'short';
+  note: string;
+};
 export type Evolution = {
   names: string[];
   matrix: number[][];
   taxon_mapping: Record<string, string>;
+  distance_model?: DistanceModel;
+  distance_unit?: string;
+  ts_tv_ratio?: number | null;
+  rooted?: boolean;
+  outgroup?: string | null;
   alignment_length: number;
   valid_sites: number;
   excluded_sites: number;
@@ -63,6 +77,7 @@ export type Result = {
     gc_percent: number | null;
     counts: Record<string, number>;
     sequence: string;
+    orf_qc?: OrfQc | null;
   }[];
   classification: string;
   created_at: string;

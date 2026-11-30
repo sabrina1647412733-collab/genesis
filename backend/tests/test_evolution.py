@@ -65,3 +65,43 @@ def test_alignment_timeout(monkeypatch):
     text = ''.join(f'>{n}\n'+ 'ACGT'*20+'\n' for n in ['a','b','c'])
     with pytest.raises(RuntimeError, match='120'):
         evolution(analyze(text)['records'])
+
+
+def test_k2p_and_jc69_models_and_saturation():
+    import math
+    # 10 sites: seq a vs b differs at 1 transition (A->G) and 1 transversion (C->A)
+    # p = 0.2, P = 0.1, Q = 0.1
+    a = 'ACGTACGTAC'
+    b = 'GAGTACGTAC'  # pos 0: A->G (ts), pos 1: C->A (tv)
+    c = 'ACGTACGTAT'  # pos 9: C->T (ts)
+    r_jc = infer([a, b, c], ['a', 'b', 'c'], distance_model='jc69')
+    expected_jc = -0.75 * math.log(1 - 4 / 3 * 0.2)
+    assert abs(r_jc['matrix'][0][1] - expected_jc) < 1e-9
+    assert r_jc['distance_model'] == 'jc69'
+
+    r_k2p = infer([a, b, c], ['a', 'b', 'c'], distance_model='k2p')
+    expected_k2p = -0.5 * math.log(1 - 2 * 0.1 - 0.1) - 0.25 * math.log(1 - 2 * 0.1)
+    assert abs(r_k2p['matrix'][0][1] - expected_k2p) < 1e-9
+    assert r_k2p['distance_model'] == 'k2p'
+    assert r_k2p['ts_tv_ratio'] is not None and r_k2p['ts_tv_ratio'] > 0
+
+    # Saturated sequences (100% difference) must raise explicit ValueError rather than fabricate numbers
+    with pytest.raises(ValueError, match='饱和'):
+        infer(['AAAA', 'CCCC', 'GGGG'], ['a', 'b', 'c'], distance_model='jc69')
+    with pytest.raises(ValueError, match='饱和'):
+        infer(['AAAA', 'CCCC', 'GGGG'], ['a', 'b', 'c'], distance_model='k2p')
+
+
+def test_outgroup_rooting_and_validation():
+    base = 'ACGTACGTACGTACGT' * 5  # 80 bp
+    s1 = base
+    s2 = 'GCGTACGTACGTACGT' * 5  # 1/16 diff
+    s3 = 'AGGTACGTACGTACGT' * 5  # 2/16 diff
+    s4 = 'ATGATCGTACGTACGT' * 5  # 4/16 = 25% diff (distant but unsaturated outgroup)
+    r = infer([s1, s2, s3, s4], ['sp1', 'sp2', 'sp3', 'out'], distance_model='k2p', outgroup='out')
+    assert r['rooted'] is True
+    assert r['outgroup'] == 'out'
+    tree = Phylo.read(io.StringIO(r['newick']), 'newick')
+    assert {c.name for c in tree.get_terminals()} == {'sp1', 'sp2', 'sp3', 'out'}
+    with pytest.raises(ValueError, match='外群'):
+        infer([s1, s2, s3, s4], ['sp1', 'sp2', 'sp3', 'out'], outgroup='not_exist')

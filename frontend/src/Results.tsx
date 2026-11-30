@@ -94,6 +94,7 @@ export default function Results({ result }: { result: Result }) {
             <th>GC %</th>
             <th>A / C / G / T</th>
             <th>N</th>
+            <th>线粒体 ORF 质控（Table 2）</th>
           </tr>
         </thead>
         <tbody>
@@ -104,6 +105,22 @@ export default function Results({ result }: { result: Result }) {
               <td>{r.gc_percent != null ? r.gc_percent.toFixed(2) + '%' : '不适用'}</td>
               <td>{['A', 'C', 'G', 'T'].map((b) => r.counts[b]).join(' / ')}</td>
               <td>{r.counts.N}</td>
+              <td>
+                {r.orf_qc ? (
+                  <span
+                    className={`orf-badge ${r.orf_qc.status}`}
+                    title={`${r.orf_qc.genetic_code} · ${r.orf_qc.note}`}
+                  >
+                    {r.orf_qc.status === 'pass'
+                      ? `+${r.orf_qc.best_frame} 框 · ${r.orf_qc.aa_length} aa · 0 终止`
+                      : r.orf_qc.status === 'warning'
+                        ? `疑似 NUMTs · ${r.orf_qc.internal_stops} 处终止`
+                        : '序列过短'}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -156,7 +173,15 @@ export default function Results({ result }: { result: Result }) {
           </strong>
         </div>
         <div>
-          排除位点<strong>{e!.excluded_sites}</strong>
+          进化模型 / Ts:Tv
+          <strong>
+            {(e!.distance_model || 'p-distance').toUpperCase()}
+            {e!.ts_tv_ratio != null ? ` · ${e!.ts_tv_ratio.toFixed(2)}` : ''}
+          </strong>
+        </div>
+        <div>
+          树形定根
+          <strong>{e!.rooted ? '外群定根' : '无根树'}</strong>
         </div>
       </div>
       <GeneTree result={result} onSaved={save} />
@@ -167,7 +192,7 @@ export default function Results({ result }: { result: Result }) {
     <>
       <DistanceChart result={result} onSaved={save} />
       <section className="result-section">
-        <h3>遗传距离 / p-distance</h3>
+        <h3>遗传距离 / {e!.distance_unit || 'p-distance'}</h3>
         <p className="result-note">
           全局完整删除：含 N 或缺口的列从所有序列共同排除，所有距离使用同一组位点。
         </p>

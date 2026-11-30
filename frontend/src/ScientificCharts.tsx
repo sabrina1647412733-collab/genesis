@@ -15,8 +15,10 @@ export function GeneTree({ result, onSaved }: Props) {
   const width = Math.max(1050, ...labels.map((p) => x(p) + p.label.length * 8.5 + 45)),
     height = leaf * 52 + 170;
   const scale = range > 0 ? Number((range / 5).toPrecision(2)) : 0;
+  const unit = e.distance_unit || 'p-distance';
+  const rootLabel = e.rooted ? `外群定根邻接法（外群：${e.outgroup}）` : '无根邻接法';
   const caption = lengths
-    ? '横向为原始 NJ 枝长，负枝长保留为向左的边；并非时间尺度。'
+    ? `横向为原始 NJ 枝长（${unit}），负枝长保留为向左的边；并非时间尺度。`
     : '仅展示拓扑，横向间距不表示枝长；全零距离时自动使用拓扑展示。';
   return (
     <div className="tree-interactive">
@@ -24,7 +26,9 @@ export function GeneTree({ result, onSaved }: Props) {
         title="系统发育树"
         caption={
           caption +
-          ' 左侧锚点仅供绘图，无根树不表示祖先方向。节点数值为列重抽样 bootstrap 支持率（%）；基因树不等于完整物种树。'
+          (e.rooted
+            ? ` 已按外群 ${e.outgroup} 定根。节点数值为列重抽样 bootstrap 支持率（%）；基因树不等于完整物种树。`
+            : ' 左侧锚点仅供绘图，无根树不表示祖先方向。节点数值为列重抽样 bootstrap 支持率（%）；基因树不等于完整物种树。')
         }
         filename={'genesis-nj-' + (lengths ? 'branch-lengths' : 'topology')}
         result={result}
@@ -77,7 +81,7 @@ export function GeneTree({ result, onSaved }: Props) {
               fontFamily="Consolas, monospace"
               letterSpacing="0.6"
             >
-              无根邻接法 · {lengths ? '真实枝长' : '仅拓扑关系'}
+              {rootLabel} · {lengths ? `真实枝长（${unit}）` : '仅拓扑关系'}
             </text>
             <g
               fill="none"
@@ -184,7 +188,7 @@ export function GeneTree({ result, onSaved }: Props) {
                   fontSize="11"
                   fontFamily="Consolas, monospace"
                 >
-                  {scale} p-distance
+                  {scale} {unit}
                 </text>
               </g>
             )}
@@ -195,7 +199,8 @@ export function GeneTree({ result, onSaved }: Props) {
               fontSize="11"
               fontFamily="Consolas, monospace"
             >
-              模型推断 / 无根树 · 琥珀色节点数值为 bootstrap 支持率（%）
+              模型推断 / {e.rooted ? `外群定根（${e.outgroup}）` : '无根树'} · 琥珀色节点数值为
+              bootstrap 支持率（%）
             </text>
             {e.negative_branches && (
               <text

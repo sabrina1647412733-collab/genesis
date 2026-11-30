@@ -4,7 +4,7 @@ import { sequencePreview } from './sequencePreview';
 import { api } from './api';
 import ProjectPicker from './ProjectPicker';
 import SequenceLibrary from './SequenceLibrary';
-import type { Manifest, Result } from './types';
+import type { DistanceModel, Manifest, Result } from './types';
 import './styles/results.css';
 import { useResearch } from './ResearchContext';
 import { archiveHash, labHash, type ResearchMode } from './navigation';
@@ -71,7 +71,14 @@ export default function Workbench({
     if (state.result) setTab('result');
   }, [state.result]);
   const [busy, setBusy] = useState(''),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [distanceModel, setDistanceModel] = useState<DistanceModel>('k2p'),
+    [outgroup, setOutgroup] = useState('');
+  useEffect(() => {
+    if (outgroup && !preview.records.some((r) => r.id === outgroup)) {
+      setOutgroup('');
+    }
+  }, [preview.records, outgroup]);
   const patch = (part: Partial<LabState>) => setState({ ...state, ...part });
   const switchMode = (next: ResearchMode) => {
     if (next === mode) return;
@@ -115,10 +122,12 @@ export default function Workbench({
   }
   async function run(evolution: boolean) {
     const submittedProject = currentProject.current;
+    const modelLabel =
+      distanceModel === 'k2p' ? 'K2P' : distanceModel === 'jc69' ? 'JC69' : 'p-distance';
     setBusy(
       evolution
-        ? 'MAFFT 比对 → 距离矩阵 → NJ 构树；正在执行真实算法…'
-        : '正在计算碱基统计并保存任务…',
+        ? `MAFFT 比对 → ${modelLabel} 距离矩阵 → NJ 构树；正在执行真实算法…`
+        : '正在计算碱基统计与线粒体 ORF 质控并保存任务…',
     );
     setError('');
     patch({ result: null });
@@ -130,6 +139,7 @@ export default function Workbench({
           fasta: state.fasta,
           homologous_confirmed: state.confirmed,
           project_id: submittedProject || null,
+          ...(evolution ? { distance_model: distanceModel, outgroup: outgroup || null } : {}),
         }),
       });
       if (mounted.current && currentProject.current === submittedProject) patch({ result });
@@ -375,6 +385,55 @@ export default function Workbench({
           </div>
 
           <aside className="sequence-side" aria-label="运行与方法">
+            {evolution && (
+              <div className="evo-params">
+                <div className="evo-param-group">
+                  <span className="evo-param-label">进化距离模型</span>
+                  <div className="model-switch" role="group" aria-label="进化距离模型">
+                    {(
+                      [
+                        ['p-distance', 'p-distance'],
+                        ['jc69', 'JC69'],
+                        ['k2p', 'K2P'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        type="button"
+                        key={id}
+                        className={distanceModel === id ? 'active' : ''}
+                        aria-pressed={distanceModel === id}
+                        onClick={() => setDistanceModel(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <small className="evo-param-hint">
+                    {distanceModel === 'k2p'
+                      ? 'Kimura 双参数模型，区分转换与颠换，为线粒体 COX1 标准模型。'
+                      : distanceModel === 'jc69'
+                        ? 'Jukes-Cantor 模型，假设等速率替代并校正多重替换。'
+                        : '原始碱基差异比例，不做多重替换校正。'}
+                  </small>
+                </div>
+                <label className="evo-param-group">
+                  <span className="evo-param-label">外群定根（可选）</span>
+                  <select
+                    aria-label="外群定根序列"
+                    value={outgroup}
+                    onChange={(e) => setOutgroup(e.target.value)}
+                    disabled={!preview.records.length}
+                  >
+                    <option value="">无根树（不指定外群）</option>
+                    {preview.records.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.id}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             <label className="side-check">
               <input
                 type="checkbox"
@@ -395,7 +454,11 @@ export default function Workbench({
               </div>
               <div>
                 <dt>方法</dt>
-                <dd>{evolution ? 'MAFFT → p-distance → 无根 NJ' : '长度、GC%、A/C/G/T/N 计数'}</dd>
+                <dd>
+                  {evolution
+                    ? `MAFFT → ${distanceModel.toUpperCase()} → ${outgroup ? '外群定根 NJ' : '无根 NJ'}`
+                    : '长度、GC%、碱基计数与线粒体 ORF 质控（Table 2）'}
+                </dd>
               </div>
               <div>
                 <dt>归档</dt>
