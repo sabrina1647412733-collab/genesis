@@ -125,9 +125,12 @@ def _execute_job(session, job):
         if sources: result.update(classification='REAL DATA', sources=sources)
         if job.algorithm == 'evolution':
             if not job.parameters.get('homologous_confirmed'): raise ValueError('须确认同源、同方向及可比区段')
-            e = evolution(result['records']); result['evolution']=e
+            distance_model = job.parameters.get('distance_model', 'p-distance')
+            outgroup = job.parameters.get('outgroup') or None
+            e = evolution(result['records'], distance_model=distance_model, outgroup=outgroup); result['evolution']=e
             result['classification'] = 'REAL DATA / MODEL INFERENCE' if sources else 'MODEL INFERENCE / USER PROVIDED'
-            result['warnings']=['无根单基因树不代表完整物种树；无 bootstrap；不能自动证明同源性']
+            root_warn = f'已按外群 {e["outgroup"]} 定根，定根方向依赖外群先验假设' if e['rooted'] else '无根树不表示演化方向'
+            result['warnings']=[f'单基因树不代表完整物种树；{root_warn}；不能自动证明同源性']
             aligned = artifact(session,job,e['aligned_fasta'],'alignment','alignment.fasta','text/x-fasta')
             alignment = m.AlignmentResult(job_id=job.id,method='MAFFT',parameters={'arguments':e['arguments'],'version':e['mafft_version']},
                 statistics={k:e[k] for k in ['alignment_length','valid_sites','excluded_sites','conserved_sites','variable_sites','model','missing_policy']},
@@ -135,8 +138,8 @@ def _execute_job(session, job):
             session.add(alignment); session.flush()
             tree_file = artifact(session,job,e['newick'],'tree','tree.nwk','text/plain')
             tree = m.PhylogeneticTree(job_id=job.id,alignment_id=alignment.id,method='Neighbor Joining',
-                parameters={'distance':'p-distance','missing_policy':e['missing_policy'],'taxon_mapping':e['taxon_mapping'],'bootstrap':False},
-                newick=e['newick'],relative_path=tree_file.relative_path,sha256=tree_file.sha256,rooted=False)
+                parameters={'distance':e['distance_model'],'missing_policy':e['missing_policy'],'taxon_mapping':e['taxon_mapping'],'bootstrap':e['bootstrap']['replicates'],'outgroup':e['outgroup'],'ts_tv_ratio':e['ts_tv_ratio']},
+                newick=e['newick'],relative_path=tree_file.relative_path,sha256=tree_file.sha256,rooted=e['rooted'])
             session.add(tree); session.flush(); result['tree_id']=str(tree.id)
             out=io.StringIO();writer=csv.writer(out);writer.writerow(['sequence',*e['names']])
             for name, values in zip(e['names'],e['matrix']): writer.writerow([safe_csv(name),*values])

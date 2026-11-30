@@ -57,6 +57,8 @@ class Input(BaseModel):
     fasta:str=Field(min_length=1,max_length=200000)
     homologous_confirmed:bool=False
     project_id:UUID|None=None
+    distance_model:str='p-distance'
+    outgroup:str|None=None
 
 @app.get('/api/health')
 def health(db:Session=Depends(get_db)):
@@ -79,7 +81,12 @@ def dataset(db:Session=Depends(get_db)):
 def submit(data,db,algorithm):
     try:
         file,sequences,_=store_fasta(db,data.fasta)
-        job=create_job(db,file,sequences,algorithm,{'homologous_confirmed':data.homologous_confirmed},data.project_id)
+        params={'homologous_confirmed':data.homologous_confirmed}
+        if algorithm=='evolution':
+            params['distance_model']=data.distance_model
+            if data.outgroup:
+                params['outgroup']=data.outgroup
+        job=create_job(db,file,sequences,algorithm,params,data.project_id)
     except ValueError as exc:
         db.rollback();raise HTTPException(422,str(exc)) from None
     return execute_job(db,job)
