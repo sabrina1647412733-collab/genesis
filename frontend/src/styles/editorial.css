@@ -472,8 +472,14 @@ body:has(.genesis-interface) {
 
 .app-shell.genesis-interface .exhibit-studio .research-heading > .evidence-label::before,
 .app-shell.genesis-interface .damage-studio .research-heading > .evidence-label::before,
+.app-shell.genesis-interface .studio-page .research-heading > .evidence-label.simulation::before,
 .app-shell.genesis-interface .evidence-label.simulation::before {
   background: var(--accent-amber);
+}
+
+.app-shell.genesis-interface .studio-page .research-heading > .evidence-label.simulation {
+  border-color: color-mix(in srgb, var(--accent-amber) 42%, transparent);
+  color: var(--accent-amber);
 }
 
 /* ---------- Precision Form Controls (Zero Native Ugliness) ---------- */

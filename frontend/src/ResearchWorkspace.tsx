@@ -278,7 +278,7 @@ export default function ResearchWorkspace({
       ) : (
         <div className="workspace-welcome">
           <p className="subject-evidence">恐龙资料 / 现代序列 / 模拟研究</p>
-          <h1>选择研究对象，继续实验。</h1>
+          {embedded ? <h2>选择研究对象，继续实验。</h2> : <h1>选择研究对象，继续实验。</h1>}
           <p>从已有恐龙档案开始，或录入一个未核验对象。已保存的项目可以随时继续。</p>
           <div>
             <button className="primary" onClick={() => setDrawer('create')}>
