@@ -475,7 +475,7 @@ cover_items = [
     ('学　　号', '102400126'),
     ('学生姓名', '苏钦晨'),
     ('任课教师', '胡桓'),
-    ('开源仓库', 'GitHub（开源项目 GENESIS，MIT License）'),
+    ('开源仓库', 'https://github.com/sabrina1647412733-collab/genesis'),
     ('完成日期', '2026 年 12 月'),
 ]
 ctbl = doc.add_table(rows=len(cover_items), cols=2)
@@ -937,7 +937,7 @@ add_body(
 # -------------------- 附录 --------------------
 add_heading('附录 A：开源项目与实验复现说明', level=1)
 add_body(
-    '1. 开源协议与仓库说明：GENESIS 项目采用 MIT License 开源发布于 GitHub（完整公开仓库链接附于提交邮件正文），包含完整前后端源代码、PostgreSQL Alembic 数据库迁移链、99 条古生物档案数据、5 条经核验鸟类 COX1 样本、前后端自动化测试套件以及本文论文与图表自动生成脚本（scripts/build-fzu-paper.py）。',
+    '1. 开源协议与仓库说明：GENESIS 项目采用 MIT License 开源发布于 GitHub（公开仓库地址：https://github.com/sabrina1647412733-collab/genesis ；在线课程演示节点：http://47.114.60.34:8000 ），包含完整前后端源代码、PostgreSQL Alembic 数据库迁移链、99 条古生物档案数据、5 条经核验鸟类 COX1 样本、前后端自动化测试套件以及本文论文与图表自动生成脚本（scripts/build-fzu-paper.py）。',
     indent=False,
 )
 add_body(
@@ -954,7 +954,13 @@ OUT_DOCX = OUT_DIR / '102400126_苏钦晨_生物计算课程论文.docx'
 doc.save(str(OUT_DOCX))
 DESKTOP_DOCX = Path(r'C:\Users\Sabrina\Desktop\生物信息学\102400126_苏钦晨_生物计算课程论文.docx')
 if DESKTOP_DOCX.parent.exists():
-    shutil.copy2(OUT_DOCX, DESKTOP_DOCX)
+    try:
+        shutil.copy2(OUT_DOCX, DESKTOP_DOCX)
+        print(f'DESKTOP COPY: {DESKTOP_DOCX}')
+    except PermissionError:
+        alt = DESKTOP_DOCX.with_name(DESKTOP_DOCX.stem + '_终版.docx')
+        shutil.copy2(OUT_DOCX, alt)
+        print(f'DESKTOP FILE LOCKED, SAVED ALT COPY: {alt}')
 
 # 统计纯中文字数与总非空白字符数
 full_text = '\n'.join(p.text for p in doc.paragraphs if p.text.strip())
