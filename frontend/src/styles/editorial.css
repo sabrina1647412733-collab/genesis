@@ -289,6 +289,12 @@ body:has(.genesis-interface) {
   color: var(--accent-amber);
 }
 
+.app-shell.genesis-interface > header .theme-toggle span {
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--ink-primary);
+}
+
 .header-account {
   margin-left: 0 !important;
 }
