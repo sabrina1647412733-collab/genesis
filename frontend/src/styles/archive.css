@@ -1,0 +1,547 @@
+/* Exhibition archive: a quiet index, one large exhibit, a compact catalogue. */
+.archive-page {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 20px 32px 45px;
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 0;
+  background: radial-gradient(ellipse at 22% 8%, #45667319, transparent 55%);
+}
+.archive-rank-note {
+  font-size: 10px;
+  line-height: 2;
+  color: #7894a1;
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+  margin-top: 28px;
+}
+.archive-exhibition {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(310px, 1fr);
+  min-height: 440px;
+  border-bottom: 1px solid var(--rule);
+}
+.archive-display {
+  min-width: 0;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 55%, #52697018, transparent 70%);
+}
+.exhibit-tabs {
+  display: flex;
+  gap: 17px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 18px;
+  min-height: 43px;
+  position: relative;
+  z-index: 2;
+}
+.app-shell main .exhibit-tabs button {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  font-size: 11px;
+  color: #8ca5af;
+  background: none;
+}
+.app-shell main .exhibit-tabs button.active {
+  color: #d9e6de;
+  border-bottom-color: #b2cdc0;
+}
+.archive-display .species-photo-open img {
+  height: 345px;
+  object-fit: contain;
+  filter: saturate(0.35) brightness(0.86);
+}
+.archive-display .species-photo-open {
+  background: transparent !important;
+}
+.archive-display .species-photo figcaption {
+  padding: 10px 18px 14px;
+  font-size: 9px;
+  line-height: 1.7;
+}
+.archive-display .photo-kind {
+  display: none;
+}
+.archive-display .photo-expand {
+  bottom: 13px;
+  right: 20px;
+}
+.archive-detail {
+  padding: 22px 25px 18px;
+  min-width: 0;
+  border-left: 1px solid var(--rule);
+}
+.archive-detail-head {
+  margin-bottom: 22px;
+}
+.archive-detail-head h2 {
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  margin: 10px 0 5px;
+  color: #e3eae5;
+}
+.archive-detail-head > i {
+  font:
+    italic 22px/1.4 Georgia,
+    serif;
+  color: #b7cdd0;
+}
+.archive-badge {
+  font:
+    9px 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  letter-spacing: 0.6px;
+  color: #a6c3b7;
+  white-space: nowrap;
+}
+.archive-badge.genus {
+  color: #c4ab87;
+}
+.archive-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 22px;
+  font-size: 12px;
+  padding: 18px 0;
+  border-block: 1px solid var(--rule);
+  margin: 0 0 16px;
+}
+.archive-facts dt {
+  font-size: 10px;
+  color: #7e9aa8;
+  margin-bottom: 5px;
+}
+.archive-facts dd {
+  margin: 0;
+  line-height: 1.8;
+  color: #c0d0d2;
+}
+.archive-description {
+  font-size: 12px;
+  line-height: 1.95;
+  color: #a6b8bf;
+}
+.archive-uncertain {
+  font-size: 11px;
+  line-height: 1.9;
+  color: #c2a57d;
+  border-left: 1px solid #ba94685c;
+  padding-left: 11px;
+}
+.archive-evidence {
+  border-top: 1px solid var(--rule);
+  padding: 13px 0;
+  font-size: 11px;
+  color: #9bb6af;
+}
+.archive-evidence summary {
+  cursor: pointer;
+}
+.archive-evidence p {
+  font-size: 12px;
+  line-height: 1.9;
+}
+.archive-source {
+  display: inline-block;
+  font-size: 11px;
+  color: #aac6b7;
+  border-bottom: 1px solid #8dafa54d;
+  padding-bottom: 3px;
+  margin: 6px 0 0;
+}
+.archive-dna-note {
+  font-size: 10px;
+  line-height: 1.9;
+  color: #7994a2;
+  margin: 14px 0;
+}
+.archive-page-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.app-shell main .archive-page-controls button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 10px;
+  color: #a3babd;
+}
+.archive-page-controls > span {
+  font:
+    10px Consolas,
+    monospace;
+  color: #7894a1;
+}
+.archive-catalogue {
+  padding: 18px 22px 0;
+  min-width: 0;
+}
+.archive-filters {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.archive-filters > input {
+  flex: 1;
+  min-width: 180px;
+  font-size: 12px;
+  padding: 10px;
+  border: 0;
+  border-bottom: 1px solid #8aa6af44;
+  background: #73969d0b;
+}
+.archive-selects {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.archive-selects label {
+  font:
+    11px 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  letter-spacing: 0;
+  color: #8ba7b3;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.archive-selects select {
+  font-size: 11px;
+  max-width: 115px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 7px;
+  background: #0e1920;
+}
+.archive-match-count {
+  font:
+    10px Consolas,
+    monospace;
+  color: #849fa9;
+}
+.app-shell main .archive-reset {
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  font-size: 10px;
+  color: #b8cabe;
+}
+.archive-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 22px;
+  max-height: 360px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.archive-rows li {
+  min-width: 0;
+  border-top: 1px solid #9bb4bd22;
+}
+.app-shell main .archive-rows button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  width: 100%;
+  padding: 13px 6px;
+  border: 0;
+  border-left: 1px solid transparent;
+  text-align: left;
+  background: none;
+}
+.app-shell main .archive-rows button.active {
+  background: linear-gradient(90deg, #7e9a9b13, transparent);
+  border-left-color: #abc9bb;
+}
+.app-shell main .archive-rows button:hover {
+  background: #b5cdd00a;
+}
+.archive-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.archive-row-name strong {
+  font-size: 12px;
+  color: #c9d9dc;
+  font-weight: 400;
+}
+.archive-row-name i {
+  font:
+    italic 11px Georgia,
+    serif;
+  color: #8ea9b7;
+}
+.archive-row-meta {
+  grid-column: 1/-1;
+  grid-row: 2;
+  font-size: 9px;
+  color: #7f9da9;
+  line-height: 1.7;
+}
+.archive-rows .archive-badge {
+  font-size: 8px;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+}
+.archive-footnote {
+  font-size: 10px;
+  line-height: 1.8;
+  color: #76909c;
+  margin: 22px 22px 0;
+}
+.archive-empty,
+.archive-status {
+  font-size: 12px;
+  color: #9cb3bd;
+  padding: 20px;
+}
+.archive-error {
+  color: #c7a277;
+}
+.clade-drawing {
+  margin: 0;
+  min-width: 0;
+}
+.clade-drawing svg {
+  display: block;
+  width: 100%;
+  height: 345px;
+}
+.clade-drawing figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px 14px;
+  font-size: 10px;
+  color: #7998a6;
+}
+.clade-drawing figcaption > span:first-child {
+  color: #b6c6c9;
+}
+.exhibit-viewer {
+  position: relative;
+  height: 397px;
+}
+.exhibit-canvas {
+  position: absolute;
+  inset: 0 0 85px;
+}
+.exhibit-canvas canvas {
+  display: block;
+  max-width: 100%;
+  touch-action: none;
+}
+.exhibit-canvas canvas:focus-visible {
+  outline: 1px solid #a2c6b7;
+  outline-offset: -4px;
+}
+.exhibit-tools {
+  position: absolute;
+  bottom: 67px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #7894a1;
+}
+.app-shell main .exhibit-tools button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b4c9c0;
+  font-size: 10px;
+}
+.exhibit-credit {
+  position: absolute;
+  bottom: 2px;
+  left: 18px;
+  right: 18px;
+  font-size: 9px;
+  line-height: 1.8;
+  color: #a3b7bd;
+  margin: 0;
+}
+.exhibit-credit a {
+  color: #b3c9b9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.exhibit-credit span {
+  display: block;
+  font-size: 8px;
+  color: #7c98a4;
+}
+.exhibit-status {
+  position: absolute;
+  top: 38%;
+  left: 20px;
+  right: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: #b7c8c8;
+}
+@media (min-width: 1700px) {
+  .archive-exhibition {
+    min-height: 485px;
+  }
+  .archive-display .species-photo-open img,
+  .clade-drawing svg {
+    height: 390px;
+  }
+  .exhibit-viewer {
+    height: 442px;
+  }
+  .archive-detail {
+    padding: 28px 30px;
+  }
+  .archive-detail-head h2 {
+    font-size: 32px;
+  }
+}
+@media (max-width: 1200px) {
+  .archive-page {
+    padding-inline: 22px;
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+  .archive-exhibition {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+  }
+  .archive-detail {
+    padding-inline: 18px;
+  }
+  .archive-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .archive-facts {
+    gap: 12px;
+  }
+  .archive-detail-head > i {
+    font-size: 20px;
+  }
+}
+@media (max-width: 850px) {
+  .archive-page {
+    display: block;
+    padding: 18px 20px 35px;
+  }
+  .archive-rank-note {
+    display: none;
+  }
+  .archive-exhibition {
+    grid-template-columns: 1fr;
+  }
+  .archive-detail {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    padding: 22px 5px;
+  }
+  .archive-detail-head h2 {
+    font-size: 27px;
+  }
+  .archive-display .species-photo-open img,
+  .clade-drawing svg {
+    height: 330px;
+  }
+  .exhibit-viewer {
+    height: 382px;
+  }
+  .archive-catalogue {
+    padding: 18px 0 0;
+  }
+  .archive-filters {
+    gap: 12px;
+  }
+  .archive-rows {
+    max-height: 440px;
+  }
+  .archive-footnote {
+    margin-inline: 0;
+  }
+}
+@media (max-width: 500px) {
+  .archive-page {
+    padding-inline: 16px;
+  }
+  .archive-rows {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 440px;
+  }
+  .archive-filters > input {
+    flex-basis: 100%;
+  }
+  .archive-selects {
+    gap: 11px;
+  }
+  .archive-selects select {
+    max-width: 84px;
+  }
+  .archive-row-meta {
+    font-size: 10px;
+  }
+  .archive-row-name strong {
+    font-size: 13px;
+  }
+  .archive-display .species-photo-open img,
+  .clade-drawing svg {
+    height: 285px;
+  }
+  .exhibit-viewer {
+    height: 345px;
+  }
+  .exhibit-credit span {
+    font-size: 9px;
+  }
+  .exhibit-tabs {
+    gap: 15px;
+    padding-inline: 5px;
+  }
+  .app-shell main .exhibit-tabs button {
+    font-size: 10px;
+  }
+  .archive-facts {
+    font-size: 12px;
+  }
+  .archive-footnote {
+    font-size: 10px;
+  }
+}
+
+/* 目录抽屉里的搜索框：可见标签，不再只靠 placeholder */
+.archive-search {
+  display: block;
+  min-width: 0;
+}
+.archive-search > span {
+  display: block;
+  font:
+    9px 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  letter-spacing: 0.4px;
+  color: #7f97a3;
+  margin-bottom: 6px;
+}
+.archive-search > input {
+  width: 100%;
+}

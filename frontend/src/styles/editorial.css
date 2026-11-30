@@ -5,7 +5,7 @@
    ========================================================================== */
 
 :root,
-[data-theme="dark"] {
+[data-theme='dark'] {
   --bg-canvas: #070d11;
   --bg-canvas-glow-1: rgba(42, 78, 92, 0.24);
   --bg-canvas-glow-2: rgba(24, 58, 68, 0.14);
@@ -42,13 +42,14 @@
   --genesis-ice: var(--accent-ice);
   --genesis-amber: var(--accent-amber);
 
-  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei", sans-serif;
-  --font-serif: "Georgia", "Cambria", "Songti SC", "STSong", "Times New Roman", serif;
-  --font-display: "Rajdhani", "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+  --font-sans:
+    'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --font-serif: 'Georgia', 'Cambria', 'Songti SC', 'STSong', 'Times New Roman', serif;
+  --font-display: 'Rajdhani', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', ui-monospace, monospace;
 }
 
-[data-theme="light"] {
+[data-theme='light'] {
   --bg-canvas: #f5f2ea;
   --bg-canvas-glow-1: rgba(182, 166, 134, 0.16);
   --bg-canvas-glow-2: rgba(27, 98, 112, 0.06);
@@ -75,7 +76,7 @@
   --shadow-elevated: 0 16px 38px rgba(24, 34, 38, 0.12);
   --specimen-frame: #e5dfd2;
   --chart-bg: #faf8f3;
-  --chart-grid: rgba(24, 34, 38, 0.10);
+  --chart-grid: rgba(24, 34, 38, 0.1);
   --chart-ink: #1e2d33;
   --chart-muted: #5c7078;
 
@@ -105,10 +106,23 @@ body:has(.genesis-interface) {
     radial-gradient(ellipse 52% 46% at 84% 72%, var(--bg-canvas-glow-2), transparent 66%),
     var(--bg-canvas);
   color: var(--ink-primary);
-  transition: background-color 0.25s ease, color 0.2s ease;
+  transition:
+    background-color 0.25s ease,
+    color 0.2s ease;
 }
 
-.app-shell.genesis-interface :is(code, td, th, time, dd, .metrics strong, .stats-kpis strong, .rail-facts dd, .observatory-readout dd) {
+.app-shell.genesis-interface
+  :is(
+    code,
+    td,
+    th,
+    time,
+    dd,
+    .metrics strong,
+    .stats-kpis strong,
+    .rail-facts dd,
+    .observatory-readout dd
+  ) {
   font-variant-numeric: tabular-nums;
 }
 
@@ -226,7 +240,9 @@ body:has(.genesis-interface) {
   width: 14px;
   height: 1.5px;
   border-radius: 1px;
-  transition: background-color 0.2s ease, width 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    width 0.2s ease;
 }
 
 .app-shell.genesis-interface > nav > button.active::after {
@@ -254,7 +270,10 @@ body:has(.genesis-interface) {
   font-size: 11.5px;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .app-shell.genesis-interface > header .theme-toggle:hover {
@@ -286,7 +305,10 @@ body:has(.genesis-interface) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .header-login {
@@ -434,7 +456,7 @@ body:has(.genesis-interface) {
 }
 
 .app-shell.genesis-interface .studio-page .research-heading > .evidence-label::before {
-  content: "";
+  content: '';
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -449,20 +471,24 @@ body:has(.genesis-interface) {
 
 /* ---------- Precision Form Controls (Zero Native Ugliness) ---------- */
 
-.app-shell.genesis-interface main input[type="text"],
-.app-shell.genesis-interface main input[type="search"],
-.app-shell.genesis-interface main input[type="number"],
-.app-shell.genesis-interface main input[type="password"] {
+.app-shell.genesis-interface main input[type='text'],
+.app-shell.genesis-interface main input[type='search'],
+.app-shell.genesis-interface main input[type='number'],
+.app-shell.genesis-interface main input[type='password'] {
   background: var(--bg-surface);
   color: var(--ink-primary);
   border: 1px solid var(--hairline);
   border-radius: 4px;
   padding: 9px 12px;
   font-size: 12.5px;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
-.app-shell.genesis-interface main input:not([type="checkbox"]):not([type="range"]):not([type="file"]):focus {
+.app-shell.genesis-interface
+  main
+  input:not([type='checkbox']):not([type='range']):not([type='file']):focus {
   outline: none;
   border-color: var(--accent-ice);
   background: var(--bg-elevated);
@@ -482,7 +508,9 @@ body:has(.genesis-interface) {
   color: var(--ink-primary);
   font-size: 12.5px;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .app-shell.genesis-interface .observatory-sample::after,
@@ -505,7 +533,7 @@ body:has(.genesis-interface) {
   color: var(--ink-primary);
 }
 
-.app-shell.genesis-interface main input[type="checkbox"] {
+.app-shell.genesis-interface main input[type='checkbox'] {
   appearance: none;
   -webkit-appearance: none;
   width: 16px !important;
@@ -517,11 +545,13 @@ body:has(.genesis-interface) {
   place-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
-.app-shell.genesis-interface main input[type="checkbox"]::after {
-  content: "";
+.app-shell.genesis-interface main input[type='checkbox']::after {
+  content: '';
   width: 9px;
   height: 9px;
   transform: scale(0);
@@ -530,16 +560,16 @@ body:has(.genesis-interface) {
   clip-path: polygon(14% 48%, 0 62%, 42% 100%, 100% 22%, 86% 8%, 41% 72%);
 }
 
-.app-shell.genesis-interface main input[type="checkbox"]:checked {
+.app-shell.genesis-interface main input[type='checkbox']:checked {
   background: var(--accent-ice);
   border-color: var(--accent-ice);
 }
 
-.app-shell.genesis-interface main input[type="checkbox"]:checked::after {
+.app-shell.genesis-interface main input[type='checkbox']:checked::after {
   transform: scale(1);
 }
 
-.app-shell.genesis-interface main input[type="range"] {
+.app-shell.genesis-interface main input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
@@ -547,13 +577,13 @@ body:has(.genesis-interface) {
   cursor: pointer;
 }
 
-.app-shell.genesis-interface main input[type="range"]::-webkit-slider-runnable-track {
+.app-shell.genesis-interface main input[type='range']::-webkit-slider-runnable-track {
   height: 2px;
   background: var(--hairline-strong);
   border-radius: 2px;
 }
 
-.app-shell.genesis-interface main input[type="range"]::-webkit-slider-thumb {
+.app-shell.genesis-interface main input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 12px;
   height: 12px;
@@ -565,7 +595,7 @@ body:has(.genesis-interface) {
   transition: transform 0.14s ease;
 }
 
-.app-shell.genesis-interface main input[type="range"]::-webkit-slider-thumb:hover {
+.app-shell.genesis-interface main input[type='range']::-webkit-slider-thumb:hover {
   transform: scale(1.15);
 }
 
@@ -583,7 +613,10 @@ body:has(.genesis-interface) {
   font-size: 12px;
   letter-spacing: 0.01em;
   cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .editorial-upload-btn:hover {
@@ -592,7 +625,7 @@ body:has(.genesis-interface) {
   background: var(--accent-ice-soft);
 }
 
-.editorial-upload-btn input[type="file"] {
+.editorial-upload-btn input[type='file'] {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -613,7 +646,9 @@ body:has(.genesis-interface) {
   background: var(--bg-surface);
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .editorial-dropzone:hover {
@@ -632,7 +667,7 @@ body:has(.genesis-interface) {
   color: var(--ink-muted);
 }
 
-.editorial-dropzone input[type="file"] {
+.editorial-dropzone input[type='file'] {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -652,11 +687,14 @@ body:has(.genesis-interface) {
 .app-shell.genesis-interface main button.observatory-launch::before {
   border: 1px solid var(--accent-ice-border);
   background-color: var(--accent-ice-soft);
-  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 
-[data-theme="light"] .app-shell.genesis-interface main button.primary::before,
-[data-theme="light"] .app-shell.genesis-interface main button.observatory-launch::before {
+[data-theme='light'] .app-shell.genesis-interface main button.primary::before,
+[data-theme='light'] .app-shell.genesis-interface main button.observatory-launch::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke='%231b6270' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 16h12m-5-5 5 5-5 5'/%3E%3C/svg%3E");
 }
 
@@ -691,7 +729,7 @@ body:has(.genesis-interface) {
   color: var(--accent-amber);
 }
 
-[data-theme="light"] .app-shell.core-page.genesis-interface .core-dna-stage {
+[data-theme='light'] .app-shell.core-page.genesis-interface .observatory-dna {
   background: radial-gradient(circle at 50% 50%, rgba(24, 52, 62, 0.08), transparent 68%);
   border-radius: 50%;
 }
@@ -782,7 +820,9 @@ body:has(.genesis-interface) {
   object-fit: cover;
   display: block;
   filter: contrast(1.04) saturate(0.84);
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.3s ease;
 }
 
 .app-shell.genesis-interface .exhibit-studio .archive-display .species-photo:hover img {
@@ -934,7 +974,9 @@ body:has(.genesis-interface) {
   border-radius: 5px;
   padding: 16px 18px;
   font: 12.5px/1.85 var(--font-mono);
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .app-shell.genesis-interface .sequence-shell .sequence-main textarea:focus {
@@ -1087,7 +1129,7 @@ body:has(.genesis-interface) {
 }
 
 .app-shell.genesis-interface .journal-table .status-pill::before {
-  content: "";
+  content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -1179,82 +1221,103 @@ body:has(.genesis-interface) {
 
 /* ---------- Light Theme Deep Overrides ---------- */
 
-[data-theme="light"] body,
-[data-theme="light"] body:has(.genesis-interface),
-[data-theme="light"] .app-shell.genesis-interface,
-[data-theme="light"] .app-shell.genesis-interface > main,
-[data-theme="light"] .app-shell.genesis-interface .observatory,
-[data-theme="light"] .app-shell.genesis-interface .observatory-stage,
-[data-theme="light"] .app-shell.genesis-interface .observatory-stage > section {
+[data-theme='light'] body,
+[data-theme='light'] body:has(.genesis-interface),
+[data-theme='light'] .app-shell.genesis-interface,
+[data-theme='light'] .app-shell.genesis-interface > main,
+[data-theme='light'] .app-shell.genesis-interface .observatory,
+[data-theme='light'] .app-shell.genesis-interface .observatory-stage,
+[data-theme='light'] .app-shell.genesis-interface .observatory-stage > section {
   background-color: var(--bg-canvas) !important;
   background-image: none !important;
   color: var(--ink-primary);
 }
 
-[data-theme="light"] .app-shell.genesis-interface .observatory-fossil-photo,
-[data-theme="light"] .app-shell.genesis-interface .species-photo-placeholder {
+[data-theme='light'] .app-shell.genesis-interface .observatory-fossil-photo,
+[data-theme='light'] .app-shell.genesis-interface .photo-unavailable {
   background: var(--bg-surface) !important;
   border: 1px solid var(--hairline) !important;
   color: var(--ink-muted) !important;
 }
 
-[data-theme="light"] .app-shell.genesis-interface .core-dna-note > span,
-[data-theme="light"] .app-shell.genesis-interface .core-dna-note > small,
-[data-theme="light"] .app-shell.genesis-interface .observatory-evidence,
-[data-theme="light"] .app-shell.genesis-interface .observatory-readout dd,
-[data-theme="light"] .app-shell.genesis-interface .observatory-bases > div,
-[data-theme="light"] .app-shell.genesis-interface .observatory-error p {
+[data-theme='light'] .app-shell.genesis-interface .core-dna-note > span,
+[data-theme='light'] .app-shell.genesis-interface .core-dna-note > small,
+[data-theme='light'] .app-shell.genesis-interface .observatory-evidence,
+[data-theme='light'] .app-shell.genesis-interface .observatory-readout dd,
+[data-theme='light'] .app-shell.genesis-interface .observatory-bases > div,
+[data-theme='light'] .app-shell.genesis-interface .observatory-error p {
   color: var(--ink-secondary) !important;
 }
 
-[data-theme="light"] .app-shell.genesis-interface .observatory-section-title h2,
-[data-theme="light"] .app-shell.genesis-interface .observatory-section-title button,
-[data-theme="light"] .app-shell.genesis-interface .observatory-section-title > span,
-[data-theme="light"] .app-shell.genesis-interface .observatory-source {
+[data-theme='light'] .app-shell.genesis-interface .observatory-section-title h2,
+[data-theme='light'] .app-shell.genesis-interface .observatory-section-title button,
+[data-theme='light'] .app-shell.genesis-interface .observatory-section-title > span,
+[data-theme='light'] .app-shell.genesis-interface .observatory-source {
   color: var(--ink-secondary) !important;
 }
 
-[data-theme="light"] .app-shell.genesis-interface p,
-[data-theme="light"] .app-shell.genesis-interface .observatory-subtitle,
-[data-theme="light"] .app-shell.genesis-interface .core-dataset-summary p,
-[data-theme="light"] .app-shell.genesis-interface .core-method-links span,
-[data-theme="light"] .app-shell.genesis-interface .stats-note,
-[data-theme="light"] .app-shell.genesis-interface .stats-side li {
+[data-theme='light'] .app-shell.genesis-interface p,
+[data-theme='light'] .app-shell.genesis-interface .observatory-subtitle,
+[data-theme='light'] .app-shell.genesis-interface .core-dataset-summary p,
+[data-theme='light'] .app-shell.genesis-interface .core-method-links span,
+[data-theme='light'] .app-shell.genesis-interface .stats-note,
+[data-theme='light'] .app-shell.genesis-interface .stats-side li {
   color: var(--ink-secondary);
 }
 
-[data-theme="light"] .app-shell.genesis-interface :is(h1, h2, h3, strong, .core-method-links b, .observatory-fossil-name strong, .stats-result header h2, .stats-kpis strong) {
+[data-theme='light']
+  .app-shell.genesis-interface
+  :is(
+    h1,
+    h2,
+    h3,
+    strong,
+    .core-method-links b,
+    .observatory-fossil-name strong,
+    .stats-result header h2,
+    .stats-kpis strong
+  ) {
   color: var(--ink-primary);
 }
 
-[data-theme="light"] .app-shell.genesis-interface :is(small, .rail-note, .stats-hint, .stats-meta, .sequence-editor-foot p, .sequence-editor-foot > span, .side-note) {
+[data-theme='light']
+  .app-shell.genesis-interface
+  :is(
+    small,
+    .rail-note,
+    .stats-hint,
+    .stats-meta,
+    .sequence-editor-foot p,
+    .sequence-editor-foot > span,
+    .side-note
+  ) {
   color: var(--ink-muted);
 }
 
-[data-theme="light"] .app-shell.genesis-interface .login-card,
-[data-theme="light"] .app-shell.genesis-interface .research-drawer,
-[data-theme="light"] .app-shell.genesis-interface .result-download-items {
+[data-theme='light'] .app-shell.genesis-interface .login-card,
+[data-theme='light'] .app-shell.genesis-interface .research-drawer,
+[data-theme='light'] .app-shell.genesis-interface .result-download-items {
   background: var(--bg-elevated);
   color: var(--ink-primary);
   border: 1px solid var(--hairline-strong);
   box-shadow: var(--shadow-elevated);
 }
 
-[data-theme="light"] .app-shell.genesis-interface .drawer-heading {
+[data-theme='light'] .app-shell.genesis-interface .drawer-heading {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--hairline);
 }
 
-[data-theme="light"] .app-shell.genesis-interface .tree-svg rect[fill="#0b151d"],
-[data-theme="light"] .app-shell.genesis-interface .scientific-figure svg > rect:first-child {
+[data-theme='light'] .app-shell.genesis-interface .tree-svg rect[fill='#0b151d'],
+[data-theme='light'] .app-shell.genesis-interface .scientific-figure svg > rect:first-child {
   fill: var(--chart-bg);
 }
 
-[data-theme="light"] .app-shell.genesis-interface .scientific-figure svg text {
+[data-theme='light'] .app-shell.genesis-interface .scientific-figure svg text {
   fill: var(--chart-ink);
 }
 
-[data-theme="light"] .app-shell.genesis-interface .tree-svg g[stroke="#a7c1c8"] {
+[data-theme='light'] .app-shell.genesis-interface .tree-svg g[stroke='#a7c1c8'] {
   stroke: #3c5660;
 }
 
