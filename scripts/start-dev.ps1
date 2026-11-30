@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot/..
 $env:TEMP = Join-Path (Get-Location) '.runtime/tmp'
 $env:TMP = $env:TEMP
