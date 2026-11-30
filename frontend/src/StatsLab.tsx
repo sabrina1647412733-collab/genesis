@@ -98,7 +98,7 @@ export default function StatsLab(){
     <h2>数据集</h2>
     <div className="stats-upload">
      <label>数据集名称（可选）<input value={uploadName} onChange={e=>setUploadName(e.target.value)} placeholder="例如：队列基线表"/></label>
-     <label className="editorial-dropzone"><strong>点击或拖入 CSV 样本表</strong><small>支持 UTF-8 编码，≤ 2 MB / 5000 行</small><input ref={fileRef} type="file" accept=".csv,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label>
+     <label className="editorial-dropzone"><strong>点击或拖入 CSV 样本表</strong><small>UTF-8 · ≤ 2 MB / 5000 行</small><input ref={fileRef} type="file" accept=".csv,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value=''}}/></label>
      <p className="stats-hint">UTF-8 编码，≤2 MB / 5000 行；第一行为列名。文件哈希会随数据集保存。</p>
     </div>
     {datasets.length?<ul className="stats-datasets">{datasets.map(d=><li key={d.id}>
