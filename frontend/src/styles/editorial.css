@@ -1497,6 +1497,9 @@ body:has(.genesis-interface) {
 .app-shell.genesis-interface .exhibit-studio .exhibit-tabs {
   display: inline-flex !important;
   align-items: center !important;
+  align-self: flex-start !important;
+  width: fit-content !important;
+  max-width: 100% !important;
   gap: 2px !important;
   padding: 3px !important;
   min-height: 36px !important;
@@ -1792,6 +1795,10 @@ body:has(.genesis-interface) {
 /* Prevent DNA left-upper floating callout from brushing Fossil preview card */
 .app-shell.core-page.genesis-interface .observatory-specimen {
   padding-right: 12px;
+}
+
+.app-shell.core-page.genesis-interface .core-dna-note.note-pair {
+  transform: translateX(14px);
 }
 
 @media (prefers-reduced-motion: reduce) {
