@@ -1467,6 +1467,42 @@ body:has(.genesis-interface) {
     font-weight: 500 !important;
     box-shadow: var(--apple-highlight), var(--apple-shadow-sm) !important;
   }
+
+  .app-shell.genesis-interface > nav > button:focus-visible {
+    text-decoration: none !important;
+    outline: none !important;
+    box-shadow: var(--apple-focus-ring) !important;
+  }
+}
+
+.app-shell.genesis-interface .damage-studio-embedded {
+  padding: 0 !important;
+  max-width: none !important;
+}
+
+.app-shell.genesis-interface .unified-workspace-embedded {
+  padding: 6px 0 0 !important;
+  max-width: none !important;
+}
+
+.app-shell.genesis-interface .simulation-mode-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--accent-amber);
+}
+
+.app-shell.genesis-interface .simulation-mode-note::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+}
+
+.app-shell.genesis-interface .analysis-switch button.sim-tab.active {
+  color: var(--accent-amber) !important;
 }
 
 /* ---------- 2. Apple Tight-Tracked Display Typography ---------- */

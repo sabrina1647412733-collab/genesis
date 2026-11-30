@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Results from './Results';
 import { sequencePreview } from './sequencePreview';
 import { api } from './api';
@@ -7,7 +7,8 @@ import SequenceLibrary from './SequenceLibrary';
 import type { Manifest, Result } from './types';
 import './styles/results.css';
 import { useResearch } from './ResearchContext';
-import { labHash, type ResearchMode } from './navigation';
+import { archiveHash, labHash, type ResearchMode } from './navigation';
+const ReconstructionLab = lazy(() => import('./ReconstructionLab'));
 export type LabState = {
   fasta: string;
   project: string;
@@ -140,6 +141,7 @@ export default function Workbench({
     }
   }
   const evolution = mode === 'evolution';
+  const simulation = mode === 'simulation';
   const recordCount = state.fasta.split(/\r?\n/).filter((l) => l.startsWith('>')).length;
   const hasInput = !!state.fasta.trim(),
     hasResult = !!state.result;
@@ -154,57 +156,84 @@ export default function Workbench({
 
   return (
     <section
-      className={`studio-page sequence-studio${tab === 'result' && hasResult ? ' reading-result' : ''}`}
+      className={`studio-page sequence-studio${simulation ? ' damage-mode' : ''}${tab === 'result' && hasResult && !simulation ? ' reading-result' : ''}`}
     >
       <div className="research-heading">
         <div>
-          <h1>{evolution ? '演化研究' : 'DNA 序列分析'}</h1>
+          <h1>{simulation ? '古 DNA 损伤模拟' : evolution ? '演化研究' : 'DNA 序列分析'}</h1>
           <p>
-            {evolution
-              ? '选择可比的同源序列，完成真实比对与无根基因树推断。'
-              : '加载参考数据或导入 FASTA，检查后运行并保存。'}
+            {simulation
+              ? '使用现代参考序列，观察假设性片段损伤与已知位置共识重建。'
+              : evolution
+                ? '选择可比的同源序列，完成真实比对与无根基因树推断。'
+                : '加载参考数据或导入 FASTA，检查后运行并保存。'}
           </p>
         </div>
-        <span className="evidence-label">
-          {evolution ? '模型推断 · bootstrap 支持度' : '实际序列计算'}
+        <span className={`evidence-label${simulation ? ' simulation' : ''}`}>
+          {simulation
+            ? '教学模拟 · 非古 DNA'
+            : evolution
+              ? '模型推断 · bootstrap 支持度'
+              : '实际序列计算'}
         </span>
       </div>
       <div className="studio-viewbar">
-        <div className="workspace-switch">
+        {!simulation ? (
+          <div className="workspace-switch">
+            <button
+              className={tab === 'input' ? 'active' : ''}
+              aria-pressed={tab === 'input'}
+              onClick={() => setTab('input')}
+            >
+              输入序列
+            </button>
+            <button
+              disabled={!hasResult}
+              className={tab === 'result' ? 'active' : ''}
+              aria-pressed={tab === 'result'}
+              onClick={() => setTab('result')}
+            >
+              查看结果
+            </button>
+          </div>
+        ) : (
+          <span className="simulation-mode-note">仅作教学模拟，非真实古 DNA 复原</span>
+        )}
+        <div className="analysis-switch" role="group" aria-label="分子实验模式">
           <button
-            className={tab === 'input' ? 'active' : ''}
-            aria-pressed={tab === 'input'}
-            onClick={() => setTab('input')}
-          >
-            输入序列
-          </button>
-          <button
-            disabled={!hasResult}
-            className={tab === 'result' ? 'active' : ''}
-            aria-pressed={tab === 'result'}
-            onClick={() => setTab('result')}
-          >
-            查看结果
-          </button>
-        </div>
-        <div className="analysis-switch" role="group" aria-label="分析类型">
-          <button
-            className={evolution ? '' : 'active'}
-            aria-pressed={!evolution}
+            className={mode === 'genome' ? 'active' : ''}
+            aria-pressed={mode === 'genome'}
             onClick={() => switchMode('genome')}
           >
-            统计与质量检查
+            序列统计
           </button>
           <button
-            className={evolution ? 'active' : ''}
-            aria-pressed={evolution}
+            className={mode === 'evolution' ? 'active' : ''}
+            aria-pressed={mode === 'evolution'}
             onClick={() => switchMode('evolution')}
           >
             比对与演化
           </button>
+          <button
+            className={mode === 'simulation' ? 'active sim-tab' : 'sim-tab'}
+            aria-pressed={mode === 'simulation'}
+            onClick={() => switchMode('simulation')}
+          >
+            损伤模拟
+          </button>
         </div>
       </div>
-      {tab === 'input' || !state.result ? (
+      {simulation ? (
+        <Suspense
+          fallback={
+            <div className="page-loading" role="status">
+              正在载入损伤模拟…
+            </div>
+          }
+        >
+          <ReconstructionLab embedded key={activeProject?.id || 'unassigned'} />
+        </Suspense>
+      ) : tab === 'input' || !state.result ? (
         <fieldset className="sequence-shell" disabled={!!busy}>
           <aside className="sequence-rail" aria-label="数据与最近实验">
             <section>
@@ -237,7 +266,7 @@ export default function Workbench({
                 <ul className="rail-jobs">
                   {recent.map((job) => (
                     <li key={job.id}>
-                      <a href={'#研究成果?job=' + job.id}>
+                      <a href={archiveHash('experiments', job.id)}>
                         <strong>{METHOD[job.algorithm] || job.algorithm}</strong>
                         <small>
                           {new Date(job.created_at).toLocaleDateString('zh-CN')} ·{' '}

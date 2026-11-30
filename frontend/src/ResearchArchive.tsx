@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Results from './Results';
 import type { Result } from './types';
 import { api } from './api';
@@ -7,6 +7,8 @@ import ComparisonHistory from './ComparisonHistory';
 import ProjectPicker from './ProjectPicker';
 import SavedFiles from './SavedFiles';
 import type { Project, Job } from './researchTypes';
+import { archiveHash, labHash, type ArchiveTab } from './navigation';
+const ResearchWorkspace = lazy(() => import('./ResearchWorkspace'));
 export type { Project, Job } from './researchTypes';
 const ALGORITHM_LABEL: Record<string, string> = {
   statistics: '序列统计',
@@ -26,14 +28,25 @@ type OpenedJob = {
   parameters: Record<string, unknown>;
   artifacts: { id: string; filename: string; byte_size: number; kind: string }[];
 };
-export default function ResearchArchive({ initialJobId = null }: { initialJobId?: string | null }) {
+export default function ResearchArchive({
+  initialJobId = null,
+  initialTab = null,
+  navigateHash = (hash: string) => {
+    location.hash = hash.replace(/^#/, '');
+  },
+}: {
+  initialJobId?: string | null;
+  initialTab?: ArchiveTab | null;
+  navigateHash?: (hash: string) => void;
+}) {
   const { project: activeProject, loading: projectLoading } = useResearch();
   const openedRef = useRef<HTMLDivElement>(null),
     deepRequest = useRef<string | null>(null),
     selectionRequest = useRef(0);
-  const [archiveView, setArchiveView] = useState<'experiments' | 'comparisons' | 'record'>(
-    'experiments',
-  );
+  const [archiveView, setArchiveView] = useState<ArchiveTab>(initialTab || 'experiments');
+  useEffect(() => {
+    if (initialTab) setArchiveView(initialTab);
+  }, [initialTab]);
   const [jobs, setJobs] = useState<Job[]>([]),
     [project, setProject] = useState(activeProject?.id || ''),
     [algorithm, setAlgorithm] = useState(''),
@@ -173,16 +186,17 @@ export default function ResearchArchive({ initialJobId = null }: { initialJobId?
     <section className="studio-page journal-studio">
       <div className="research-heading">
         <div>
-          <h1>研究成果</h1>
-          <p>按项目查看历史实验、条件对比与完整研究记录。</p>
+          <h1>研究档案</h1>
+          <p>管理研究项目，按项目查看历史实验、条件对比与完整综合记录。</p>
         </div>
         <span className="evidence-label">输入、方法与结果可追溯</span>
       </div>
       <div className="studio-viewbar">
-        <div className="workspace-switch" aria-label="研究记录视图">
+        <div className="workspace-switch" aria-label="研究档案视图">
           {(
             [
               ['experiments', '实验记录'],
+              ['projects', '项目管理'],
               ['comparisons', '对比实验'],
               ['record', '综合记录'],
             ] as const
@@ -191,200 +205,228 @@ export default function ResearchArchive({ initialJobId = null }: { initialJobId?
               key={id}
               className={archiveView === id ? 'active' : ''}
               aria-pressed={archiveView === id}
-              onClick={() => setArchiveView(id)}
+              onClick={() => {
+                setArchiveView(id);
+                history.replaceState(null, '', archiveHash(id));
+              }}
             >
               {label}
             </button>
           ))}
         </div>
-        <button disabled={busy} onClick={() => setRevision((n) => n + 1)}>
-          刷新记录
-        </button>
+        {archiveView !== 'projects' && (
+          <button disabled={busy} onClick={() => setRevision((n) => n + 1)}>
+            刷新记录
+          </button>
+        )}
       </div>
-      <details className="studio-advanced project-archive-switch">
-        <summary>{activeProject?.title || '全部项目'} · 切换归档项目</summary>
-        <ProjectPicker value={project} onChange={(id) => filter('project', id)} />
-      </details>
-      {busy && (
-        <p role="status" className="source-caption">
-          正在读取或运行任务…
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {archiveView === 'comparisons' ? (
-        <ComparisonHistory projectId={project} revision={revision} />
-      ) : archiveView === 'record' ? (
-        <section className="project-record-view">
-          <h2>{recordInfo?.title || '项目综合记录'}</h2>
-          {project ? (
-            <>
-              <p>{activeProject?.subject_snapshot.scientific_name || '通用研究项目'}</p>
-              <dl className="record-facts">
-                <div>
-                  <dt>实验记录</dt>
-                  <dd>
-                    {recordInfo
-                      ? recordInfo.job_counts.reduce((n, c) => n + c.count, 0) + ' 条'
-                      : '正在读取…'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>资料身份</dt>
-                  <dd>
-                    {activeProject?.subject_snapshot.verification === 'USER_UNVERIFIED'
-                      ? '用户录入 · 未核验'
-                      : activeProject?.subject_snapshot.scientific_name
-                        ? '来源目录 · 引用前需核验'
-                        : '未设置研究对象'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>项目创建</dt>
-                  <dd>
-                    {recordInfo
-                      ? new Date(recordInfo.created_at).toLocaleString('zh-CN')
-                      : '正在读取…'}
-                  </dd>
-                </div>
-              </dl>
-              <p>
-                综合 JSON
-                包含资料快照、实际实验结果、参数、数据来源、随机种子、运行时间和成果文件清单。
-              </p>
-              <a
-                className="record-export"
-                href={`/api/projects/${project}/record`}
-                download={`genesis-project-${project}.json`}
-              >
-                导出综合研究记录 JSON ↓
-              </a>
-              <p className="scientific-boundary">
-                科研文件可从各任务单独下载。研究对象与 DNA
-                来源分别留档，模拟结果不会标记为真实测序。
-              </p>
-            </>
-          ) : (
-            <p>先在上方选择一个研究项目，才能读取和导出综合记录。</p>
-          )}
-        </section>
+      {archiveView === 'projects' ? (
+        <Suspense
+          fallback={
+            <div className="page-loading" role="status">
+              正在载入项目管理…
+            </div>
+          }
+        >
+          <ResearchWorkspace
+            embedded
+            navigateHash={navigateHash}
+            onOpenExperiments={() => {
+              setArchiveView('experiments');
+              history.replaceState(null, '', archiveHash('experiments'));
+            }}
+          />
+        </Suspense>
       ) : (
         <>
-          <div className="journal-toolbar">
-            <label className="journal-search">
-              查找实验
-              <input
-                aria-label="搜索任务"
-                placeholder="任务编号或日期，如 2026-11-06"
-                value={q}
-                onChange={(e) => filter('q', e.target.value)}
-              />
-            </label>
-            <label>
-              方法
-              <select
-                aria-label="筛选实验类型"
-                value={algorithm}
-                onChange={(e) => filter('algorithm', e.target.value)}
-              >
-                <option value="">全部实验</option>
-                {Object.entries(ALGORITHM_LABEL).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              状态
-              <select
-                aria-label="筛选实验状态"
-                value={status}
-                onChange={(e) => filter('status', e.target.value)}
-              >
-                <option value="">全部状态</option>
-                {Object.entries(STATUS_LABEL).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="scroll journal-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>实验编号</th>
-                  <th>方法</th>
-                  <th>状态</th>
-                  <th>创建时间</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {jobs.map((j) => (
-                  <tr key={j.id}>
-                    <td>
-                      <code title={j.id}>{j.id.slice(0, 8)}</code>
-                    </td>
-                    <td>
-                      {ALGORITHM_LABEL[j.algorithm] || j.algorithm}
-                      {j.comparison_id && <small className="journal-batch">对比子任务</small>}
-                    </td>
-                    <td>
-                      <span className={`status-pill ${j.status}`}>
-                        {STATUS_LABEL[j.status] || j.status}
-                      </span>
-                      {j.error && (
-                        <details>
-                          <summary>错误记录</summary>
-                          <p className="amber">{j.error}</p>
-                        </details>
-                      )}
-                    </td>
-                    <td>{new Date(j.created_at).toLocaleString('zh-CN')}</td>
-                    <td>
-                      {j.status === 'completed' ? (
-                        <button disabled={busy} onClick={() => openJob(j.id)}>
-                          打开结果 ↗
-                        </button>
-                      ) : j.status === 'pending' && !j.comparison_id ? (
-                        <button disabled={busy} onClick={() => run(j)}>
-                          运行已保存任务
-                        </button>
-                      ) : j.comparison_id ? (
-                        <button onClick={() => setArchiveView('comparisons')}>查看对比批次</button>
-                      ) : (
-                        <span className="muted">输入已保留</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!busy && !error && !jobs.length && (
-            <div className="journal-empty">
-              <h2>当前条件下没有实验</h2>
-              <p>调整筛选，或到实验室加载参考数据开始计算。</p>
-              <a href="#基因实验室">进入序列实验室</a>
-            </div>
+          <details className="studio-advanced project-archive-switch">
+            <summary>{activeProject?.title || '全部项目'} · 切换归档项目</summary>
+            <ProjectPicker value={project} onChange={(id) => filter('project', id)} />
+          </details>
+          {busy && (
+            <p role="status" className="source-caption">
+              正在读取或运行任务…
+            </p>
           )}
-          <div className="history-pagination">
-            <button disabled={busy || page === 0} onClick={() => setPage((p) => p - 1)}>
-              上一页
-            </button>
-            <span>
-              第 {page + 1} 页 · 本页 {jobs.length} 项
-            </span>
-            <button disabled={busy || !hasMore} onClick={() => setPage((p) => p + 1)}>
-              下一页
-            </button>
-          </div>
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          {archiveView === 'comparisons' ? (
+            <ComparisonHistory projectId={project} revision={revision} />
+          ) : archiveView === 'record' ? (
+            <section className="project-record-view">
+              <h2>{recordInfo?.title || '项目综合记录'}</h2>
+              {project ? (
+                <>
+                  <p>{activeProject?.subject_snapshot.scientific_name || '通用研究项目'}</p>
+                  <dl className="record-facts">
+                    <div>
+                      <dt>实验记录</dt>
+                      <dd>
+                        {recordInfo
+                          ? recordInfo.job_counts.reduce((n, c) => n + c.count, 0) + ' 条'
+                          : '正在读取…'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>资料身份</dt>
+                      <dd>
+                        {activeProject?.subject_snapshot.verification === 'USER_UNVERIFIED'
+                          ? '用户录入 · 未核验'
+                          : activeProject?.subject_snapshot.scientific_name
+                            ? '来源目录 · 引用前需核验'
+                            : '未设置研究对象'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>项目创建</dt>
+                      <dd>
+                        {recordInfo
+                          ? new Date(recordInfo.created_at).toLocaleString('zh-CN')
+                          : '正在读取…'}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p>
+                    综合 JSON
+                    包含资料快照、实际实验结果、参数、数据来源、随机种子、运行时间和成果文件清单。
+                  </p>
+                  <a
+                    className="record-export"
+                    href={`/api/projects/${project}/record`}
+                    download={`genesis-project-${project}.json`}
+                  >
+                    导出综合研究记录 JSON ↓
+                  </a>
+                  <p className="scientific-boundary">
+                    科研文件可从各任务单独下载。研究对象与 DNA
+                    来源分别留档，模拟结果不会标记为真实测序。
+                  </p>
+                </>
+              ) : (
+                <p>先在上方选择一个研究项目，才能读取和导出综合记录。</p>
+              )}
+            </section>
+          ) : (
+            <>
+              <div className="journal-toolbar">
+                <label className="journal-search">
+                  查找实验
+                  <input
+                    aria-label="搜索任务"
+                    placeholder="任务编号或日期，如 2026-11-06"
+                    value={q}
+                    onChange={(e) => filter('q', e.target.value)}
+                  />
+                </label>
+                <label>
+                  方法
+                  <select
+                    aria-label="筛选实验类型"
+                    value={algorithm}
+                    onChange={(e) => filter('algorithm', e.target.value)}
+                  >
+                    <option value="">全部实验</option>
+                    {Object.entries(ALGORITHM_LABEL).map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  状态
+                  <select
+                    aria-label="筛选实验状态"
+                    value={status}
+                    onChange={(e) => filter('status', e.target.value)}
+                  >
+                    <option value="">全部状态</option>
+                    {Object.entries(STATUS_LABEL).map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="scroll journal-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>实验编号</th>
+                      <th>方法</th>
+                      <th>状态</th>
+                      <th>创建时间</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {jobs.map((j) => (
+                      <tr key={j.id}>
+                        <td>
+                          <code title={j.id}>{j.id.slice(0, 8)}</code>
+                        </td>
+                        <td>
+                          {ALGORITHM_LABEL[j.algorithm] || j.algorithm}
+                          {j.comparison_id && <small className="journal-batch">对比子任务</small>}
+                        </td>
+                        <td>
+                          <span className={`status-pill ${j.status}`}>
+                            {STATUS_LABEL[j.status] || j.status}
+                          </span>
+                          {j.error && (
+                            <details>
+                              <summary>错误记录</summary>
+                              <p className="amber">{j.error}</p>
+                            </details>
+                          )}
+                        </td>
+                        <td>{new Date(j.created_at).toLocaleString('zh-CN')}</td>
+                        <td>
+                          {j.status === 'completed' ? (
+                            <button disabled={busy} onClick={() => openJob(j.id)}>
+                              打开结果 ↗
+                            </button>
+                          ) : j.status === 'pending' && !j.comparison_id ? (
+                            <button disabled={busy} onClick={() => run(j)}>
+                              运行已保存任务
+                            </button>
+                          ) : j.comparison_id ? (
+                            <button onClick={() => setArchiveView('comparisons')}>
+                              查看对比批次
+                            </button>
+                          ) : (
+                            <span className="muted">输入已保留</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!busy && !error && !jobs.length && (
+                <div className="journal-empty">
+                  <h2>当前条件下没有实验</h2>
+                  <p>调整筛选，或到分子实验加载参考数据开始计算。</p>
+                  <a href={labHash('genome')}>进入分子实验</a>
+                </div>
+              )}
+              <div className="history-pagination">
+                <button disabled={busy || page === 0} onClick={() => setPage((p) => p - 1)}>
+                  上一页
+                </button>
+                <span>
+                  第 {page + 1} 页 · 本页 {jobs.length} 项
+                </span>
+                <button disabled={busy || !hasMore} onClick={() => setPage((p) => p + 1)}>
+                  下一页
+                </button>
+              </div>
+            </>
+          )}
         </>
       )}
     </section>

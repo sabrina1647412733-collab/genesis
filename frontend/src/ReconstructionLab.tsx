@@ -43,7 +43,7 @@ const PARAMS = [
   },
 ] as const;
 
-export default function ReconstructionLab() {
+export default function ReconstructionLab({ embedded = false }: { embedded?: boolean }) {
   const { project: activeProject, loading: projectLoading } = useResearch();
   const [mode, setMode] = useState<'single' | 'comparison'>('single');
   const [batchBusy, setBatchBusy] = useState(false);
@@ -111,14 +111,18 @@ export default function ReconstructionLab() {
   const selected = sequences.find((s) => s.id === reference);
 
   return (
-    <section className="studio-page damage-studio">
-      <div className="research-heading">
-        <div>
-          <h1>古 DNA 损伤模拟</h1>
-          <p>使用现代参考序列，观察假设性片段损伤与已知位置共识重建。</p>
+    <section
+      className={embedded ? 'damage-studio damage-studio-embedded' : 'studio-page damage-studio'}
+    >
+      {!embedded && (
+        <div className="research-heading">
+          <div>
+            <h1>古 DNA 损伤模拟</h1>
+            <p>使用现代参考序列，观察假设性片段损伤与已知位置共识重建。</p>
+          </div>
+          <span className="evidence-label simulation">教学模拟 · 非古 DNA</span>
         </div>
-        <span className="evidence-label simulation">教学模拟 · 非古 DNA</span>
-      </div>
+      )}
       <div className="studio-viewbar">
         <div className="workspace-switch">
           <button

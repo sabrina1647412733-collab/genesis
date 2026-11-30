@@ -91,7 +91,7 @@ export function ResearchContextBar({ open }: { open: () => void }) {
           来源见每次实验；鸟类序列、用户输入和假设性损伤模拟分别保留证据身份。
         </p>
       </details>
-      <button onClick={open}>统一研究工作台 ↗</button>
+      <button onClick={open}>项目管理 ↗</button>
       {error && (
         <p role="alert" className="error">
           {error}

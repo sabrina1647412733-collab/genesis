@@ -5,14 +5,18 @@ import './styles/base.css';
 import './styles/workspace.css';
 import './styles/editorial.css';
 import Core from './Core';
-import { pages, parseResearchHash, type ResearchMode } from './navigation';
+import {
+  archiveHash,
+  pages,
+  parseResearchHash,
+  type ArchiveTab,
+  type ResearchMode,
+} from './navigation';
 import { useTheme } from './theme';
 // 重页面按需加载：首屏只带首页所需的代码
 const Workbench = lazy(() => import('./Workbench'));
 const Archive = lazy(() => import('./Archive'));
 const ResearchArchive = lazy(() => import('./ResearchArchive'));
-const ReconstructionLab = lazy(() => import('./ReconstructionLab'));
-const ResearchWorkspace = lazy(() => import('./ResearchWorkspace'));
 const StatsLab = lazy(() => import('./StatsLab'));
 const pageFallback = (
   <div className="page-loading" role="status">
@@ -31,13 +35,11 @@ import {
 } from './auth';
 
 const titles: Record<string, string> = {
-  中央研究大厅: 'GENESIS · 基因组总览',
-  序列分析: '序列分析 · GENESIS',
+  总览: 'GENESIS · 基因组总览',
   恐龙档案馆: '恐龙档案馆 · GENESIS',
-  虚拟重建: '虚拟重建 · GENESIS',
-  研究成果: '研究成果 · GENESIS',
-  研究工作台: '统一恐龙研究工作台 · GENESIS',
+  分子实验: '分子实验 · GENESIS',
   统计分析: '统计分析 · GENESIS',
+  研究档案: '研究档案 · GENESIS',
 };
 
 type BoundaryProps = { children: ReactNode };
@@ -98,6 +100,7 @@ function App({
   const [page, setPage] = useState(initial.page);
   const [jobId, setJobId] = useState(initial.jobId);
   const [mode, setMode] = useState<ResearchMode | null>(initial.mode);
+  const [archiveTab, setArchiveTab] = useState<ArchiveTab | null>(initial.archiveTab);
   const [state, setState] = useState<LabState>({
     fasta: '',
     project: '',
@@ -108,11 +111,17 @@ function App({
   useEffect(() => {
     setState((s) => ({ ...s, project: project?.id || '', result: null }));
   }, [project?.id]);
-  const navigate = (value: string) => {
-    setPage(value);
-    location.hash = value;
+  const navigateHash = (hash: string) => {
+    const normalized = hash.startsWith('#') ? hash : '#' + hash;
+    const route = parseResearchHash(normalized);
+    setPage(route.page);
+    setJobId(route.jobId);
+    setMode(route.mode);
+    setArchiveTab(route.archiveTab);
+    location.hash = normalized.slice(1);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
+  const navigate = (value: string) => navigateHash(value);
   useEffect(() => {
     document.title = titles[page] || titles[pages[0]];
   }, [page]);
@@ -122,6 +131,7 @@ function App({
       setPage(route.page);
       setJobId(route.jobId);
       setMode(route.mode);
+      setArchiveTab(route.archiveTab);
     };
     window.addEventListener('hashchange', sync);
     sync();
@@ -207,24 +217,24 @@ function App({
       </nav>
       <main>
         <Suspense fallback={pageFallback}>
-          {page === pages[0] ? (
-            <Core navigate={(i) => navigate(pages[i])} />
+          {page === '总览' ? (
+            <Core navigateHash={navigateHash} />
           ) : (
             <>
-              <ResearchContextBar open={() => navigate(pages[5])} />
+              <ResearchContextBar open={() => navigateHash(archiveHash('projects'))} />
               <fieldset className="research-route-fields" disabled={projectLoading}>
-                {page === pages[1] ? (
+                {page === '恐龙档案馆' ? (
+                  <Archive openResearch={() => navigateHash(archiveHash('projects'))} />
+                ) : page === '分子实验' ? (
                   <Workbench initialMode={mode || 'genome'} state={state} setState={setState} />
-                ) : page === pages[2] ? (
-                  <Archive openResearch={() => navigate(pages[5])} />
-                ) : page === pages[3] ? (
-                  <ReconstructionLab key={project?.id || 'unassigned'} />
-                ) : page === pages[4] ? (
-                  <ResearchArchive initialJobId={jobId} />
-                ) : page === pages[6] ? (
+                ) : page === '统计分析' ? (
                   <StatsLab />
                 ) : (
-                  <ResearchWorkspace navigate={(i) => navigate(pages[i])} />
+                  <ResearchArchive
+                    initialJobId={jobId}
+                    initialTab={archiveTab}
+                    navigateHash={navigateHash}
+                  />
                 )}
               </fieldset>
             </>

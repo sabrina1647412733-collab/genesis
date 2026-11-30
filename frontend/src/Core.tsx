@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Manifest } from './types';
 import SpeciesPhoto from './SpeciesPhoto';
 import './styles/observatory.css';
+import { archiveHash, labHash } from './navigation';
 const DNA = lazy(() => import('./DNA'));
 type Dataset = { fasta: string; manifest: Manifest };
 type FossilSpecies = {
@@ -13,7 +14,7 @@ type FossilSpecies = {
   dna_evidence: string;
 };
 
-export default function Core({ navigate }: { navigate: (index: number) => void }) {
+export default function Core({ navigateHash }: { navigateHash: (hash: string) => void }) {
   const [jobs, setJobs] = useState<
       { id: string; algorithm: string; status: string; created_at: string }[]
     >([]),
@@ -133,28 +134,28 @@ export default function Core({ navigate }: { navigate: (index: number) => void }
             </p>
             <p>保留登录号与版本，来源随实验归档。</p>
           </div>
-          <button className="observatory-launch" onClick={() => navigate(1)}>
-            进入基因实验室 <span>↗</span>
+          <button className="observatory-launch" onClick={() => navigateHash(labHash('genome'))}>
+            进入分子实验 <span>↗</span>
           </button>
           <div className="core-method-links">
-            <button onClick={() => navigate(2)}>
+            <button onClick={() => navigateHash(labHash('evolution'))}>
               <b>比对与构树</b>
               <span>同源比对与演化推断 ↗</span>
             </button>
-            <button onClick={() => navigate(4)}>
+            <button onClick={() => navigateHash(labHash('simulation'))}>
               <b>损伤模拟</b>
               <span>古 DNA 损伤教学模拟 ↗</span>
             </button>
-            <button onClick={() => navigate(5)}>
-              <b>研究成果</b>
-              <span>结果、图表与实验导出 ↗</span>
+            <button onClick={() => navigateHash(archiveHash())}>
+              <b>研究档案</b>
+              <span>项目、实验与归档导出 ↗</span>
             </button>
           </div>
         </section>
         <section className="observatory-specimen" aria-label="化石档案预览">
           <div className="observatory-section-title">
             <h2>化石档案</h2>
-            <button onClick={() => navigate(3)}>浏览档案 ↗</button>
+            <button onClick={() => navigateHash('#恐龙档案馆')}>浏览档案 ↗</button>
           </div>
           <h3>{fossil?.scientific_name.split(' ')[0] || '等待物种资料'}</h3>
           <p className="observatory-fossil-name">
@@ -188,7 +189,7 @@ export default function Core({ navigate }: { navigate: (index: number) => void }
         <section className="core-recent" aria-label="最近实验">
           <div className="observatory-section-title">
             <h2>分类实验记录</h2>
-            <button onClick={() => navigate(5)}>全部记录 ↗</button>
+            <button onClick={() => navigateHash(archiveHash())}>全部记录 ↗</button>
           </div>
           {jobsError ? (
             <p role="alert">{jobsError}</p>

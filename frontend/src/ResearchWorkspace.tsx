@@ -16,8 +16,18 @@ const STATUS: Record<string, string> = {
   failed: '失败',
   interrupted: '已中断',
 };
+import { archiveHash, labHash } from './navigation';
+
 type Species = { id: string; common_name: string; scientific_name: string };
-export default function ResearchWorkspace({ navigate }: { navigate: (index: number) => void }) {
+export default function ResearchWorkspace({
+  navigateHash,
+  onOpenExperiments,
+  embedded = false,
+}: {
+  navigateHash: (hash: string) => void;
+  onOpenExperiments?: () => void;
+  embedded?: boolean;
+}) {
   const { project, activate, loading } = useResearch();
   const [projects, setProjects] = useState<ResearchProject[]>([]),
     [species, setSpecies] = useState<Species[]>([]);
@@ -117,9 +127,11 @@ export default function ResearchWorkspace({ navigate }: { navigate: (index: numb
   }
   const s = project?.subject_snapshot;
   return (
-    <section className="unified-workspace">
+    <section
+      className={embedded ? 'unified-workspace unified-workspace-embedded' : 'unified-workspace'}
+    >
       <div className="workspace-toolbar">
-        <span>研究工作台</span>
+        <span>{embedded ? '当前研究项目' : '研究工作台'}</span>
         <div>
           <button
             disabled={loading || busy}
@@ -193,7 +205,13 @@ export default function ResearchWorkspace({ navigate }: { navigate: (index: numb
             <section className="workspace-activity" aria-label="最近实验">
               <div className="activity-heading">
                 <h2>最近实验</h2>
-                <button onClick={() => navigate(5)}>全部记录</button>
+                <button
+                  onClick={() =>
+                    onOpenExperiments ? onOpenExperiments() : navigateHash(archiveHash())
+                  }
+                >
+                  全部记录
+                </button>
               </div>
               {historyError ? (
                 <p role="alert" className="error">
@@ -205,7 +223,7 @@ export default function ResearchWorkspace({ navigate }: { navigate: (index: numb
                 <ol>
                   {recent.slice(0, 4).map((j) => (
                     <li key={j.id}>
-                      <a href={`#研究成果?job=${j.id}`}>
+                      <a href={archiveHash('experiments', j.id)}>
                         <time>
                           {new Date(j.created_at).toLocaleDateString('zh-CN')}
                           <small>
@@ -230,17 +248,17 @@ export default function ResearchWorkspace({ navigate }: { navigate: (index: numb
                 <div className="activity-empty">
                   <h3>开始第一份实验记录</h3>
                   <p>选择下方研究方法，加载有来源的序列后运行。输入、参数和结果会一起保存。</p>
-                  <button onClick={() => navigate(1)}>进入序列实验室</button>
+                  <button onClick={() => navigateHash(labHash('genome'))}>进入分子实验</button>
                 </div>
               )}
             </section>
           </div>
           <nav className="research-methods" aria-label="研究方法">
             <span>开展研究</span>
-            <a href="#基因实验室">序列分析</a>
-            <a href="#演化研究">比对与演化</a>
-            <a href="#虚拟重建">损伤与对比模拟</a>
-            <a href="#研究成果">研究成果</a>
+            <a href={labHash('genome')}>序列统计</a>
+            <a href={labHash('evolution')}>比对与演化</a>
+            <a href={labHash('simulation')}>损伤模拟</a>
+            <a href={archiveHash('experiments')}>实验记录</a>
           </nav>
           <p className="workspace-record-counts">
             {counts
@@ -267,7 +285,7 @@ export default function ResearchWorkspace({ navigate }: { navigate: (index: numb
               开始新研究
             </button>
             <button onClick={() => setDrawer('switch')}>打开已保存项目</button>
-            <button onClick={() => navigate(3)}>浏览恐龙档案</button>
+            <button onClick={() => navigateHash('#恐龙档案馆')}>浏览恐龙档案</button>
           </div>
         </div>
       )}
