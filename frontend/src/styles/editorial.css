@@ -43,7 +43,8 @@
   --genesis-amber: var(--accent-amber);
 
   --font-sans:
-    'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC',
+    'HarmonyOS Sans SC', 'Noto Sans SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
   --font-serif: 'Georgia', 'Cambria', 'Songti SC', 'STSong', 'Times New Roman', serif;
   --font-display: 'Rajdhani', 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', ui-monospace, monospace;
@@ -1364,5 +1365,441 @@ body:has(.genesis-interface) {
   .app-shell.genesis-interface .stats-rail {
     border-right: 0;
     padding-right: 0;
+  }
+}
+
+/* ==========================================================================
+   Apple HIG / macOS Pro Craftsmanship Refinement Layer
+   Translucent Vibrancy · Continuous Radii · Segmented Controls · Crisp Type
+   ========================================================================== */
+
+:root,
+[data-theme='dark'] {
+  --apple-glass: rgba(11, 19, 25, 0.72);
+  --apple-glass-sheet: rgba(15, 25, 33, 0.88);
+  --apple-surface-card: rgba(255, 255, 255, 0.032);
+  --apple-surface-card-hover: rgba(255, 255, 255, 0.058);
+  --apple-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --apple-border: rgba(255, 255, 255, 0.09);
+  --apple-border-strong: rgba(255, 255, 255, 0.16);
+  --apple-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.24);
+  --apple-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.56), 0 4px 16px rgba(0, 0, 0, 0.32);
+  --apple-pill-active-bg: #e8f1f4;
+  --apple-pill-active-ink: #081016;
+  --apple-seg-track: rgba(255, 255, 255, 0.045);
+  --apple-seg-thumb: rgba(255, 255, 255, 0.11);
+  --apple-focus-ring: 0 0 0 3px rgba(159, 212, 222, 0.24);
+  --apple-radius-sm: 8px;
+  --apple-radius-md: 12px;
+  --apple-radius-lg: 16px;
+  --apple-radius-xl: 20px;
+  --apple-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='light'] {
+  --apple-glass: rgba(246, 243, 236, 0.76);
+  --apple-glass-sheet: rgba(252, 250, 246, 0.92);
+  --apple-surface-card: rgba(24, 34, 38, 0.032);
+  --apple-surface-card-hover: rgba(24, 34, 38, 0.058);
+  --apple-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --apple-border: rgba(24, 34, 38, 0.09);
+  --apple-border-strong: rgba(24, 34, 38, 0.18);
+  --apple-shadow-sm: 0 2px 8px rgba(24, 34, 38, 0.06);
+  --apple-shadow-lg: 0 24px 56px rgba(24, 34, 38, 0.14), 0 4px 14px rgba(24, 34, 38, 0.06);
+  --apple-pill-active-bg: #182226;
+  --apple-pill-active-ink: #f7f4ed;
+  --apple-seg-track: rgba(24, 34, 38, 0.055);
+  --apple-seg-thumb: #ffffff;
+  --apple-focus-ring: 0 0 0 3px rgba(27, 98, 112, 0.18);
+}
+
+@keyframes appleSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- 1. Apple Translucent Vibrancy Header & Pill Nav ---------- */
+
+@media (min-width: 1120px) {
+  .app-shell.genesis-interface > header {
+    background: var(--apple-glass) !important;
+    backdrop-filter: saturate(180%) blur(22px) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(22px) !important;
+    border-bottom: 1px solid var(--apple-border) !important;
+    box-shadow: var(--apple-highlight);
+  }
+
+  .app-shell.genesis-interface > nav {
+    gap: 4px !important;
+  }
+
+  .app-shell.genesis-interface > nav > button {
+    padding: 7px 14px !important;
+    min-height: 32px !important;
+    border-radius: 999px !important;
+    font-size: 12.5px !important;
+    letter-spacing: -0.01em !important;
+    color: var(--ink-secondary) !important;
+    transition:
+      background-color 0.2s var(--apple-spring),
+      color 0.18s ease,
+      box-shadow 0.2s var(--apple-spring) !important;
+  }
+
+  .app-shell.genesis-interface > nav > button::after {
+    display: none !important;
+  }
+
+  .app-shell.genesis-interface > nav > button:hover {
+    background: var(--apple-surface-card-hover) !important;
+    color: var(--ink-primary) !important;
+  }
+
+  .app-shell.genesis-interface > nav > button.active {
+    background: var(--apple-seg-thumb) !important;
+    color: var(--ink-primary) !important;
+    font-weight: 500 !important;
+    box-shadow: var(--apple-highlight), var(--apple-shadow-sm) !important;
+  }
+}
+
+/* ---------- 2. Apple Tight-Tracked Display Typography ---------- */
+
+.app-shell.genesis-interface .studio-page .research-heading h1,
+.app-shell.core-page.genesis-interface .observatory-intro h1 {
+  font-weight: 600 !important;
+  letter-spacing: -0.028em !important;
+  line-height: 1.2 !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .archive-detail-head h2 {
+  font-weight: 600 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.15 !important;
+}
+
+.app-shell.genesis-interface .studio-page .research-heading {
+  padding-bottom: 22px !important;
+  margin-bottom: 22px !important;
+  border-bottom-color: var(--apple-border) !important;
+}
+
+/* ---------- 3. macOS Segmented Controls ---------- */
+
+.app-shell.genesis-interface .studio-viewbar .workspace-switch,
+.app-shell.genesis-interface .studio-viewbar .analysis-switch,
+.app-shell.genesis-interface .exhibit-studio .exhibit-tabs {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 3px !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+  background: var(--apple-seg-track) !important;
+  border: 1px solid var(--apple-border) !important;
+  border-bottom: 1px solid var(--apple-border) !important;
+}
+
+.app-shell.genesis-interface .studio-viewbar .workspace-switch button,
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button,
+.app-shell.genesis-interface .exhibit-studio .exhibit-tabs button {
+  padding: 6px 14px !important;
+  min-height: 28px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  color: var(--ink-secondary) !important;
+  font-size: 12px !important;
+  font-weight: 450 !important;
+  letter-spacing: -0.01em !important;
+  transition:
+    background-color 0.2s var(--apple-spring),
+    color 0.16s ease,
+    box-shadow 0.2s var(--apple-spring) !important;
+}
+
+.app-shell.genesis-interface .studio-viewbar .workspace-switch button:hover,
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button:hover,
+.app-shell.genesis-interface .exhibit-studio .exhibit-tabs button:hover {
+  color: var(--ink-primary) !important;
+  background: var(--apple-surface-card-hover) !important;
+}
+
+.app-shell.genesis-interface .studio-viewbar .workspace-switch button.active,
+.app-shell.genesis-interface .studio-viewbar .analysis-switch button.active,
+.app-shell.genesis-interface .exhibit-studio .exhibit-tabs button.active {
+  background: var(--apple-seg-thumb) !important;
+  color: var(--ink-primary) !important;
+  font-weight: 500 !important;
+  box-shadow:
+    var(--apple-highlight),
+    0 1px 4px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Stats Method Pill Bar */
+.app-shell.genesis-interface .stats-methods {
+  gap: 6px !important;
+  padding: 4px !important;
+  border-radius: 11px !important;
+  background: var(--apple-seg-track) !important;
+  border: 1px solid var(--apple-border) !important;
+  min-height: 40px !important;
+}
+
+.app-shell.genesis-interface .stats-methods button {
+  padding: 6px 12px !important;
+  min-height: 30px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  color: var(--ink-secondary) !important;
+  transition:
+    background-color 0.2s var(--apple-spring),
+    color 0.16s ease,
+    box-shadow 0.2s var(--apple-spring) !important;
+}
+
+.app-shell.genesis-interface .stats-methods button.active {
+  background: var(--apple-seg-thumb) !important;
+  color: var(--ink-primary) !important;
+  font-weight: 500 !important;
+  border-bottom: 0 !important;
+  box-shadow:
+    var(--apple-highlight),
+    0 1px 4px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* ---------- 4. Apple High-Contrast Pill Clade Filter & Museum Specimen Frame ---------- */
+
+.app-shell.genesis-interface .exhibit-studio .exhibit-clade-strip {
+  gap: 8px !important;
+  padding-bottom: 16px !important;
+  border-bottom: 1px solid var(--apple-border) !important;
+  margin-bottom: 28px !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .exhibit-clade-strip button {
+  padding: 6px 14px !important;
+  min-height: 32px !important;
+  border-radius: 999px !important;
+  background: var(--apple-surface-card) !important;
+  border: 1px solid var(--apple-border) !important;
+  color: var(--ink-secondary) !important;
+  font-size: 12px !important;
+  transition:
+    background-color 0.2s var(--apple-spring),
+    color 0.16s ease,
+    border-color 0.18s ease,
+    transform 0.15s ease !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .exhibit-clade-strip button:hover {
+  background: var(--apple-surface-card-hover) !important;
+  border-color: var(--apple-border-strong) !important;
+  color: var(--ink-primary) !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .exhibit-clade-strip button.active {
+  background: var(--apple-pill-active-bg) !important;
+  border-color: var(--apple-pill-active-bg) !important;
+  color: var(--apple-pill-active-ink) !important;
+  font-weight: 500 !important;
+  box-shadow: var(--apple-shadow-sm) !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .exhibit-clade-strip button.active b {
+  color: var(--apple-pill-active-ink) !important;
+  opacity: 0.68;
+}
+
+.app-shell.genesis-interface .exhibit-studio .archive-display .species-photo {
+  border-radius: var(--apple-radius-lg) !important;
+  border: 1px solid var(--apple-border) !important;
+  box-shadow: var(--apple-shadow-lg), var(--apple-highlight) !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .archive-display .species-photo figcaption {
+  background: var(--apple-glass) !important;
+  backdrop-filter: saturate(160%) blur(16px);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  border-top: 1px solid var(--apple-border) !important;
+  padding: 12px 18px !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .archive-facts {
+  gap: 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  margin: 22px 0 !important;
+}
+
+.app-shell.genesis-interface .exhibit-studio .archive-facts > div {
+  padding: 13px 15px;
+  border-radius: var(--apple-radius-md);
+  background: var(--apple-surface-card);
+  border: 1px solid var(--apple-border);
+  box-shadow: var(--apple-highlight);
+}
+
+/* ---------- 5. Apple Tactile Primary Pill Button & Crisp Controls ---------- */
+
+.app-shell.genesis-interface main button.primary,
+.app-shell.genesis-interface main button.observatory-launch {
+  padding: 6px 18px 6px 6px !important;
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  background: var(--apple-pill-active-bg) !important;
+  color: var(--apple-pill-active-ink) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+  box-shadow: var(--apple-shadow-sm) !important;
+  transition:
+    transform 0.16s var(--apple-spring),
+    opacity 0.16s ease,
+    box-shadow 0.2s ease !important;
+}
+
+.app-shell.genesis-interface main button.primary::before,
+.app-shell.genesis-interface main button.observatory-launch::before {
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  border: 0 !important;
+  background-color: rgba(8, 16, 22, 0.12) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 32 32' fill='none' stroke='%23081016' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 16h12m-5-5 5 5-5 5'/%3E%3C/svg%3E") !important;
+}
+
+[data-theme='light'] .app-shell.genesis-interface main button.primary::before,
+[data-theme='light'] .app-shell.genesis-interface main button.observatory-launch::before {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 32 32' fill='none' stroke='%23f7f4ed' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 16h12m-5-5 5 5-5 5'/%3E%3C/svg%3E") !important;
+}
+
+.app-shell.genesis-interface main button.primary:hover,
+.app-shell.genesis-interface main button.observatory-launch:hover {
+  opacity: 0.92;
+  color: var(--apple-pill-active-ink) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24) !important;
+}
+
+.app-shell.genesis-interface main button.primary:active,
+.app-shell.genesis-interface main button.observatory-launch:active {
+  transform: scale(0.98);
+}
+
+.app-shell.genesis-interface main button.primary:disabled {
+  opacity: 0.36 !important;
+}
+
+/* Continuous Radii & Soft Focus Ring on Inputs / Textareas / Dropzones / Charts */
+.app-shell.genesis-interface main input[type='text'],
+.app-shell.genesis-interface main input[type='search'],
+.app-shell.genesis-interface main input[type='number'],
+.app-shell.genesis-interface main input[type='password'],
+.app-shell.genesis-interface main select {
+  border-radius: var(--apple-radius-sm) !important;
+  border-color: var(--apple-border) !important;
+  box-shadow: var(--apple-highlight);
+}
+
+.app-shell.genesis-interface
+  main
+  input:not([type='checkbox']):not([type='range']):not([type='file']):focus,
+.app-shell.genesis-interface main select:focus,
+.app-shell.genesis-interface .sequence-shell .sequence-main textarea:focus {
+  border-color: var(--accent-ice) !important;
+  box-shadow: var(--apple-focus-ring) !important;
+}
+
+.app-shell.genesis-interface .sequence-shell .sequence-main textarea,
+.app-shell.genesis-interface .editorial-dropzone,
+.app-shell.genesis-interface .scientific-figure .figure-canvas {
+  border-radius: var(--apple-radius-md) !important;
+  border-color: var(--apple-border) !important;
+  box-shadow: var(--apple-highlight);
+}
+
+.app-shell.genesis-interface .editorial-upload-btn,
+.app-shell.genesis-interface .exhibit-studio .exhibit-directory-line > button,
+.app-shell.genesis-interface .stats-export button {
+  border-radius: 999px !important;
+  padding-inline: 14px !important;
+}
+
+/* ---------- 6. Apple Health-Style Metric Tiles ---------- */
+
+.app-shell.genesis-interface .studio-page .scientific-stage .metrics {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  gap: 12px !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 16px 0 24px !important;
+}
+
+.app-shell.genesis-interface .studio-page .scientific-stage .metrics > div {
+  margin: 0 !important;
+  padding: 16px 18px !important;
+  border-radius: var(--apple-radius-md) !important;
+  background: var(--apple-surface-card) !important;
+  border: 1px solid var(--apple-border) !important;
+  box-shadow: var(--apple-highlight);
+}
+
+.app-shell.genesis-interface .stats-kpis {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.app-shell.genesis-interface .stats-kpis > div {
+  padding: 14px 16px;
+  border-radius: var(--apple-radius-md);
+  background: var(--apple-surface-card);
+  border: 1px solid var(--apple-border);
+  box-shadow: var(--apple-highlight);
+}
+
+/* ---------- 7. macOS Vibrancy Sheets, Drawers & Popovers ---------- */
+
+.user-menu-panel,
+.result-download-items,
+.login-card,
+.research-drawer,
+.photo-dialog {
+  border-radius: var(--apple-radius-lg) !important;
+  background: var(--apple-glass-sheet) !important;
+  backdrop-filter: saturate(180%) blur(26px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(26px) !important;
+  border: 1px solid var(--apple-border-strong) !important;
+  box-shadow: var(--apple-shadow-lg), var(--apple-highlight) !important;
+  animation: appleSheetIn 0.22s var(--apple-spring);
+}
+
+.app-shell.genesis-interface .research-drawer::backdrop,
+.photo-dialog::backdrop {
+  background: rgba(5, 10, 14, 0.56);
+  backdrop-filter: blur(8px);
+}
+
+/* Prevent DNA left-upper floating callout from brushing Fossil preview card */
+.app-shell.core-page.genesis-interface .observatory-specimen {
+  padding-right: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-menu-panel,
+  .result-download-items,
+  .login-card,
+  .research-drawer,
+  .photo-dialog {
+    animation: none !important;
   }
 }
