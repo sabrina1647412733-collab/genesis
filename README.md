@@ -4,12 +4,9 @@
 
 **可复现分子演化 · 生物统计 · 古生物档案平台**
 
-![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square)
-![真实序列](https://img.shields.io/badge/真实序列-NCBI核验-green?style=flat-square) ![化石档案](https://img.shields.io/badge/化石档案-99条-brown?style=flat-square) ![科研诚信](https://img.shields.io/badge/科研诚信-触发器护栏-red?style=flat-square)
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square) ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 <br>
+![真实序列](https://img.shields.io/badge/真实序列-NCBI核验-green?style=flat-square) ![化石档案](https://img.shields.io/badge/化石档案-99条-brown?style=flat-square) ![科研诚信](https://img.shields.io/badge/科研诚信-触发器护栏-red?style=flat-square)
 
 > 真实序列比对、系统发育推断与古生物档案，科研诚信护栏贯穿全链路。
 
