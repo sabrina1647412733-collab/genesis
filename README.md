@@ -9,6 +9,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+<br>
 
 > 真实序列比对、系统发育推断与古生物档案，科研诚信护栏贯穿全链路。
 
@@ -23,6 +24,7 @@
 # GENESIS — 可复现分子演化、生物统计与古生物档案生物计算平台
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+<br>
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](https://www.python.org/)
 [![React 19 + TypeScript](https://img.shields.io/badge/React-19%20%2B%20TS%205.9-61DAFB.svg)](https://react.dev/)
 [![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791.svg)](https://www.postgresql.org/)
