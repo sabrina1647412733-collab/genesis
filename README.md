@@ -2,14 +2,37 @@
 
 # GENESIS
 
-**可复现分子演化与生物计算平台**
+**可复现分子演化 · 生物统计 · 古生物档案平台**
 
-![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-真实序列比对、系统发育推断与古生物档案，科研诚信护栏贯穿全链路。
+> 真实序列比对、系统发育推断与古生物档案，科研诚信护栏贯穿全链路。
+
+[🌐 在线演示](http://47.114.60.34:8000)
 
 </div>
+
+---
+
+## ✨ 特色
+
+- 🧬 **真实分子计算**：MAFFT 多序列比对 + p-distance/JC69/K2P + NJ 构树 + Bootstrap
+- 🛡️ **科研诚信护栏**：数据库触发器区分真实数据、模型推断与教学模拟，绝不虚构
+- 🦴 **古生物档案**：99 条去维基化化石档案
+- 📊 **生物统计工作台**：ORF/NUMTs 翻译质控、古 DNA 损伤模拟
+- 🔗 **全链路溯源**：序列保留登录号、版本号与 SHA256 哈希
+
+## 🛠 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 前端 | React 19 + TypeScript 5.9 |
+| 后端 | Python 3.12 |
+| 数据库 | PostgreSQL 17 |
+| 算法 | MAFFT / NJ / Bootstrap |
 
 ---
 
