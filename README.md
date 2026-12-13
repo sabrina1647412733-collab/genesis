@@ -1,3 +1,18 @@
+<div align="center">
+
+# GENESIS
+
+**可复现分子演化与生物计算平台**
+
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+
+真实序列比对、系统发育推断与古生物档案，科研诚信护栏贯穿全链路。
+
+</div>
+
+---
+
 # GENESIS — 可复现分子演化、生物统计与古生物档案生物计算平台
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
@@ -7,7 +22,7 @@
 
 **GENESIS** 是一个面向教学与科研的可复现全栈生物计算平台，围绕**「真实分子计算 + 数据库级科研诚信护栏 + 全链路实验溯源」**构建。项目整合了真实的多序列比对与系统发育推断（MAFFT + p-distance / JC69 / K2P + 外群定根 NJ + Bootstrap）、脊椎动物线粒体 ORF/NUMTs 翻译质控（NCBI Table 2）、古 DNA 损伤教学模拟、生物统计工作台以及 99 条去维基化的古生物化石档案。
 
-> **作者**：苏钦晨（福州大学 计算机与大数据学院 软件工程）  
+> **作者**：小千（福州大学软件工程）  
 > **GitHub 开源仓库**：`https://github.com/sabrina1647412733-collab/genesis`  
 > **在线演示（课程演示节点）**：`http://47.114.60.34:8000`（公开可浏览，执行计算需登录）
 
